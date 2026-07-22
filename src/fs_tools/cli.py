@@ -11,7 +11,7 @@ import argparse
 import importlib
 from typing import Callable, cast
 
-from .shared.cli import add_path_argument
+from .shared.cli import add_config_argument, add_path_argument, base_argv
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -41,17 +41,21 @@ def main(argv: list[str] | None = None) -> int:
 
     p_fsnm = sub.add_parser("normalize", help="нормализовать имена файлов и папок")
     add_path_argument(p_fsnm)
+    add_config_argument(p_fsnm)
     add_norm_argument(p_fsnm)
 
     p_fsch = sub.add_parser("check", help="проверить наличие путей по .fs-chk")
     add_path_argument(p_fsch)
+    add_config_argument(p_fsch)
 
     p_fssy = sub.add_parser("sync", help="синхронизировать каталог с сервером (rsync)")
     add_path_argument(p_fssy)
+    add_config_argument(p_fssy)
     add_sync_argument(p_fssy)
 
     p_fssm = sub.add_parser("scheme", help="проверить структуру/контент по .fs-sch.toml")
     add_path_argument(p_fssm)
+    add_config_argument(p_fssm)
 
     # Ленивый импорт режима: тянем только то, что нужно выбранной подкоманде.
     args = pars.parse_args(argv)
@@ -66,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
             Callable[[list[str] | None], int],
             importlib.import_module(".checker.runner", __package__).main,
         )
-        return run_mode([args.path] if args.path else [])
+        return run_mode(base_argv(args))
     if args.mode == "sync":
         run_mode = cast(
             Callable[[list[str] | None], int],
@@ -78,5 +82,5 @@ def main(argv: list[str] | None = None) -> int:
             Callable[[list[str] | None], int],
             importlib.import_module(".schemer.runner", __package__).main,
         )
-        return run_mode([args.path] if args.path else [])
+        return run_mode(base_argv(args))
     return 1

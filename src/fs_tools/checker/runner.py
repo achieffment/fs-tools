@@ -28,14 +28,16 @@ _MAIN_SPEC = ModeMainSpec(
 )
 
 
-def run(root: Path) -> int:
+def run(root: Path, *, config_path: Path | None = None) -> int:
     """0 — нарушений нет; 1 — нет/нечитаем .fs-chk; 2 — отсутствующие пути и/или ошибки чтения.
 
-    Единственная запись на диск — `.fs-log.log` (структура проверяемого каталога не
-    меняется). Веб-хук о нарушениях — fire-and-forget, на код возврата не влияет.
+    `config_path` (из `--config`) задаёт файл правил с произвольным именем; иначе он
+    читается как `root/.fs-chk`. Единственная запись на диск — `.fs-log.log` (структура
+    проверяемого каталога не меняется). Веб-хук о нарушениях — fire-and-forget, на код
+    возврата не влияет.
     """
     try:
-        fs_rule = load_fs_rule(root)
+        fs_rule = load_fs_rule(root, config_path=config_path)
     except FsRuleError as exc:
         sys.stderr.write(f"Ошибка: {exc}\n")
         return 1

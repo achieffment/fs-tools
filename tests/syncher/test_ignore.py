@@ -14,6 +14,23 @@ def test_auto_exclude_filters_content() -> None:
     assert rules == ["- /.fs-syn.toml", "- /.fs-log.log", "- .env"]
 
 
+def test_auto_exclude_filters_with_custom_config_name() -> None:
+    """config_name (кастомный конфиг из --config) добавляется в артефакты-исключения."""
+    rules = auto_exclude_filters("prod.fs-syn.toml")
+    assert rules == ["- /.fs-syn.toml", "- /.fs-log.log", "- .env", "- /prod.fs-syn.toml"]
+
+
+def test_auto_exclude_filters_default_name_not_duplicated() -> None:
+    """Стандартное имя конфига уже в списке — повторно не добавляется."""
+    assert auto_exclude_filters(".fs-syn.toml") == ["- /.fs-syn.toml", "- /.fs-log.log", "- .env"]
+
+
+def test_filter_args_excludes_custom_config() -> None:
+    """filter_args прокидывает config_name в правило исключения."""
+    args = filter_args(exclude=[], include=[], config_name="prod.fs-syn.toml")
+    assert "--filter=- /prod.fs-syn.toml" in args
+
+
 def test_build_filters_order() -> None:
     """Проверяет сценарий: build filters order."""
     rules = build_filters(exclude=["*.tmp"], include=["keep.tmp"])

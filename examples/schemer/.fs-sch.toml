@@ -70,3 +70,12 @@ name = "_Resources"  # strict не задан (false по умолчанию) �
 
 [[group]]
 name = "_Archive"
+
+[[group]]
+name = "Learn"                                               # имя папки = ожидаемый заголовок
+default_rule = { line = 1, folder = { mode = "contains" } }  # обычные файлы: имя папки как подстрока строки 1
+
+  [[group.file]]
+  name = "_main.md"
+  line = 1
+  folder = { prefix = "# " }  # строка 1 == "# " + имя папки (H1 от имени)

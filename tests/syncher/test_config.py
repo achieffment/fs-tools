@@ -40,6 +40,15 @@ def test_parse_minimal_sync(tmp_path: Path) -> None:
     assert profile.verify is True
     assert profile.preserve_perms is True
     assert profile.chmod is None
+    assert profile.config_name is None       # без --config стандартное имя, уже в артефактах
+
+
+def test_load_config_custom_named_file_sets_config_name(tmp_path: Path) -> None:
+    """--config: load_config читает файл с произвольным именем и проставляет config_name."""
+    cfg = tmp_path / "prod.fs-syn.toml"
+    cfg.write_text(_toml(), encoding="utf-8")
+    config = load_config(tmp_path, config_path=cfg)
+    assert config.roll[0].config_name == "prod.fs-syn.toml"
 
 
 def test_backup_delete_default_false(tmp_path: Path) -> None:

@@ -28,10 +28,11 @@ _MAIN_SPEC = ModeMainSpec(
 )
 
 
-def run(root: Path) -> int:
+def run(root: Path, *, config_path: Path | None = None) -> int:
     """0 — нарушений нет; 1 — нет/невалиден .fs-sch.toml; 2 — найдены нарушения.
 
-    `root` — каталог, где лежит `.fs-sch.toml`. Если конфиг задаёт
+    `root` — каталог, где лежит конфиг (`.fs-sch.toml` либо файл из `--config` с
+    произвольным именем, тогда его путь приходит в `config_path`). Если конфиг задаёт
     `[defaults].apply_root`, реально обходится и проверяется он вместо `root`
     (единственный механизм разнести конфиг и проверяемое дерево); `.fs-log.log`
     при этом остаётся рядом с конфигом (`root`), а не в `apply_root` — чтобы
@@ -40,7 +41,7 @@ def run(root: Path) -> int:
     нарушениях — fire-and-forget, на код возврата не влияет.
     """
     try:
-        config = load_scheme_config(root)
+        config = load_scheme_config(root, config_path=config_path)
     except SchemeConfigError as exc:
         sys.stderr.write(f"Ошибка: {exc}\n")
         return 1
@@ -53,7 +54,15 @@ def run(root: Path) -> int:
         if resolved is None:
             return 1
         check_root = resolved
-    fssm = FsSchemer(config).check(check_root)
+    # Активный конфиг из --config с видимым именем лежит рядом (в `root`); если он попал
+    # в проверяемое дерево (`apply_root` не увёл проверку в сторону), исключаем его из
+    # обхода, чтобы он не дал ложный `loose_file` (скрытый `.fs-sch.toml` отсеивается сам).
+    skip_root_name = (
+        config_path.name
+        if config_path is not None and check_root == config_path.parent
+        else None
+    )
+    fssm = FsSchemer(config).check(check_root, skip_root_name=skip_root_name)
     print(format_report(check_root, fssm))
     lines = [format_violation(vio) for vio in fssm.violations]
     # Журнал — вторичный артефакт: проверка уже выполнена, поэтому сбой записи

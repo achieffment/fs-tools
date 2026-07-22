@@ -136,7 +136,7 @@ def build_command(
     if dry_run:
         cmd.append("--dry-run")
     cmd = cmd + transfer_args(profile)
-    cmd = cmd + filter_args(profile.exclude, profile.include)
+    cmd = cmd + filter_args(profile.exclude, profile.include, profile.config_name)
     cmd.append(_source(profile.source_path))
     cmd.append(_dest(profile.target_path))
     return cmd
@@ -249,7 +249,7 @@ def source_files(profile: Profile) -> list[str]:
     """
     items = _run_listing(
         _source(profile.source_path),
-        filter_args(profile.exclude, profile.include),
+        filter_args(profile.exclude, profile.include, profile.config_name),
     )
     if items is None:
         return []
@@ -263,7 +263,7 @@ def source_dirs(profile: Profile, *, include_only: bool = False) -> list[str]:
     пути, явно покрытые include-правилами (и необходимые промежуточные каталоги).
     Ошибка листинга → пустой список.
     """
-    filters = filter_args(profile.exclude, profile.include)
+    filters = filter_args(profile.exclude, profile.include, profile.config_name)
     if include_only:
         filters = filters + ["--filter=- *"]
     items = _run_listing(_source(profile.source_path), filters)

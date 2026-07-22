@@ -47,7 +47,7 @@ def test_no_arg_uses_picker(
     # Без аргумента вызывается picker (нет .fs-syn.toml → код 1).
     """Проверяет сценарий: no arg uses picker."""
     monkeypatch.setattr(runner, "rsync_available", lambda: True)
-    monkeypatch.setattr(runner, "pick_directory", lambda _h, _p: str(tmp_path))
+    monkeypatch.setattr("fs_tools.shared.cli.pick_directory", lambda _h, _p: str(tmp_path))
     assert main([]) == 1
     assert "нет файла" in capsys.readouterr().err
 
@@ -63,7 +63,7 @@ def test_path_arg_skips_picker(
         """Вспомогательная функция для теста."""
         raise AssertionError("picker не должен вызываться при явном path")
 
-    monkeypatch.setattr(runner, "pick_directory", _boom)
+    monkeypatch.setattr("fs_tools.shared.cli.pick_directory", _boom)
     assert main([str(tmp_path)]) == 1
     assert "нет файла" in capsys.readouterr().err
 
@@ -77,6 +77,28 @@ def test_missing_rsync(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
     monkeypatch.setattr(runner, "rsync_available", lambda: False)
     assert main([str(tmp_path)]) == 1
     assert "rsync" in capsys.readouterr().err
+
+
+def test_config_flag_reads_named_file_from_its_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """--config читает toml с произвольным именем; корень = его каталог, picker не нужен."""
+    monkeypatch.setattr(runner, "rsync_available", lambda: True)
+    cfg = tmp_path / "prod.fs-syn.toml"
+    # local_root не существует -> ConfigError -> код 1 (доказывает, что файл прочитан
+    # именно как конфиг, а его каталог принят за корень для относительного local_root).
+    cfg.write_text(
+        '[[sync]]\nname = "main"\nlocal_root = "no_such_dir"\nremote_root = "dst"\n',
+        encoding="utf-8",
+    )
+
+    def _boom(_h: str, _p: str) -> str:
+        """Вспомогательная функция для теста."""
+        raise AssertionError("picker не должен вызываться при --config")
+
+    monkeypatch.setattr("fs_tools.shared.cli.pick_directory", _boom)
+    assert main(["--config", str(cfg)]) == 1
+    assert "local_root" in capsys.readouterr().err
 
 
 def test_missing_ssh_for_ssh_target(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,

@@ -113,6 +113,27 @@ def test_argument_bypasses_picker(
     assert "Статус: ok. Все требуемые пути на месте." in capsys.readouterr().out
 
 
+def test_config_flag_uses_named_file_and_its_dir_as_root(
+    monkeypatch: pytest.MonkeyPatch,
+    make_tree: Callable[[Iterable[str]], Path],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """--config задаёт файл правил с произвольным именем; корень = его каталог."""
+    root = make_tree(["Activities/Web/Projects/"])
+    cfg = root / "prod.fs-chk"
+    cfg.write_text("/Activities/Web/Projects\n", encoding="utf-8")
+
+    def _boom(*a: object, **k: object) -> str:
+        """Вспомогательная функция для теста."""
+        raise AssertionError("pick_directory не должен вызываться при --config")
+
+    monkeypatch.setattr("fs_tools.shared.cli.pick_directory", _boom)
+    monkeypatch.setattr(runner, "send_webhook", lambda text: True)
+    code = runner.main(["--config", str(cfg)])
+    assert code == 0
+    assert "Статус: ok. Все требуемые пути на месте." in capsys.readouterr().out
+
+
 def test_missing_writes_log_and_sends_webhook(
     monkeypatch: pytest.MonkeyPatch,
     make_tree: Callable[[Iterable[str]], Path],

@@ -15,14 +15,45 @@ CONFIG_NAME = ".fs-sch.toml"
 
 _DEFAULT_EXCLUDE_PREFIX = "_"
 
+_FOLDER_MODES = ("equals", "contains")
+
 
 class SchemeConfigError(Exception):
     """Файл .fs-sch.toml отсутствует или не проходит валидацию (код возврата 1)."""
 
 
 @dataclass(frozen=True)
+class FolderNameSpec:
+    """Ожидание строки, построенное от имени папки: `prefix` + <имя папки> + `suffix`.
+
+    Альтернатива литеральному `text` в `ContentRule`: вместо фиксированной строки
+    ожидание вычисляется из имени папки, в которой лежит файл (для `group.file` и
+    `default_rule` это всегда сама групповая папка). Позиция строки задаётся `line`
+    родительского `ContentRule`, поэтому уровень заголовка регулируется `prefix`
+    (`"# "` — H1, `"## "` — H2 и т.д.). `mode`:
+
+    - `equals` (дефолт) — строка целиком равна `prefix + имя_папки + suffix`
+      (точное совпадение заголовка вида «# <Имя>»);
+    - `contains` — этот шаблон входит в строку как подстрока (гибкая проверка «в
+      строке где-то встречается имя папки»; с пустыми `prefix`/`suffix` — просто
+      вхождение имени).
+
+    `prefix`/`suffix` по умолчанию пустые: `equals` без них требует строку, равную
+    имени папки; `contains` без них — вхождение имени папки в строку.
+    """
+
+    prefix: str = ""
+    suffix: str = ""
+    mode: str = "equals"
+
+
+@dataclass(frozen=True)
 class ContentRule:
-    """Контент-правило: 1-based номер строки и её точный ожидаемый текст.
+    """Контент-правило: 1-based номер строки и её ожидаемое содержимое.
+
+    Ожидание задаётся ровно одним из двух взаимоисключающих способов: `text` —
+    точный литеральный текст строки; `folder` — шаблон от имени папки (см.
+    `FolderNameSpec`). Ровно одно из полей непусто (гарантируется валидацией).
 
     `extensions`/`exclude_extensions` имеют смысл только у `default_rule` (у
     `group.file` правило и так адресовано конкретному имени файла) — ограничивают
@@ -38,7 +69,8 @@ class ContentRule:
     """
 
     line: int
-    text: str
+    text: str | None = None
+    folder: FolderNameSpec | None = None
     extensions: frozenset[str] | None = None
     exclude_extensions: frozenset[str] | None = None
 
@@ -138,13 +170,41 @@ def _build_extension_set(value: Any, where: str, field_name: str) -> frozenset[s
     return frozenset(result)
 
 
+def _build_folder_spec(value: Any, where: str) -> FolderNameSpec:
+    if not isinstance(value, dict):
+        raise SchemeConfigError(f"{where}: поле «folder» должно быть таблицей")
+    place = f"{where}, folder"
+    prefix = ""
+    if (val := value.get("prefix")) is not None:
+        prefix = _as_str(val, place, "prefix")
+    suffix = ""
+    if (val := value.get("suffix")) is not None:
+        suffix = _as_str(val, place, "suffix")
+    mode = "equals"
+    if (val := value.get("mode")) is not None:
+        mode = _as_str(val, place, "mode")
+        if mode not in _FOLDER_MODES:
+            allowed = ", ".join(_FOLDER_MODES)
+            raise SchemeConfigError(f"{place}: «mode» = «{mode}», допустимо: {allowed}")
+    return FolderNameSpec(prefix=prefix, suffix=suffix, mode=mode)
+
+
 def _build_content_rule(bare: dict[str, Any], where: str) -> ContentRule:
     line = _as_int(bare.get("line"), where, "line")
     if line < 1:
         raise SchemeConfigError(f"{where}: поле «line» должно быть ≥ 1")
-    text = _as_str(bare.get("text"), where, "text")
-    if not text:
-        raise SchemeConfigError(f"{where}: поле «text» не может быть пустым")
+    text_bare = bare.get("text")
+    folder_bare = bare.get("folder")
+    if (text_bare is None) == (folder_bare is None):
+        raise SchemeConfigError(f"{where}: задайте ровно одно из «text» или «folder»")
+    text: str | None = None
+    folder: FolderNameSpec | None = None
+    if text_bare is not None:
+        text = _as_str(text_bare, where, "text")
+        if not text:
+            raise SchemeConfigError(f"{where}: поле «text» не может быть пустым")
+    else:
+        folder = _build_folder_spec(folder_bare, where)
     extensions: frozenset[str] | None = None
     if (val := bare.get("extensions")) is not None:
         extensions = _build_extension_set(val, where, "extensions")
@@ -152,7 +212,11 @@ def _build_content_rule(bare: dict[str, Any], where: str) -> ContentRule:
     if (val := bare.get("exclude_extensions")) is not None:
         exclude_extensions = _build_extension_set(val, where, "exclude_extensions")
     return ContentRule(
-        line=line, text=text, extensions=extensions, exclude_extensions=exclude_extensions
+        line=line,
+        text=text,
+        folder=folder,
+        extensions=extensions,
+        exclude_extensions=exclude_extensions,
     )
 
 
@@ -235,9 +299,13 @@ def parse_scheme_config(text: str) -> SchemeConfig:
     return SchemeConfig(exclude_prefix=exclude_prefix, groups=tuple(groups), apply_root=apply_root)
 
 
-def load_scheme_config(root: Path) -> SchemeConfig:
-    """Прочитать root/.fs-sch.toml и разобрать его. Нет файла → SchemeConfigError."""
-    path = root / CONFIG_NAME
+def load_scheme_config(root: Path, *, config_path: Path | None = None) -> SchemeConfig:
+    """Прочитать конфиг схемы и разобрать его. Нет файла → SchemeConfigError.
+
+    `config_path` задан (пришёл из `--config`) → читается именно этот файл с
+    произвольным именем; иначе — `root/.fs-sch.toml` (текущее поведение).
+    """
+    path = config_path if config_path is not None else root / CONFIG_NAME
     if not path.is_file():
         raise SchemeConfigError(f"в каталоге {root} нет файла {CONFIG_NAME}")
     try:

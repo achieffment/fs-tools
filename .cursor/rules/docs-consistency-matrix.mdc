@@ -42,8 +42,10 @@ alwaysApply: false
  важнее файла; плюс путь и `chmod 600`, ленивый `dotenv`), единый журнал
  `.fs-log.log` (`log.py`, `append_log` — заголовок с датой/инструментом/режимом и
  `Результат:`, содержимое строк и текст пустого блока задаются параметрами), общая отправка веб-хуков (`notify.py`: URL/tok по ключам,
- https-only, lazy `requests`), общий разбор аргументов, `resolve_root` и шаблон
- `run_mode_main` (`cli.py`).
+ https-only, lazy `requests`), общий разбор аргументов (`cli.py`: позиционный `path` и
+ общий флаг `-c/--config`; `resolve_root`/`resolve_config_file`/`resolve_run_target` —
+ корень запуска из каталога/конфига с приоритетом `--config`; `base_argv` и `dispatch_run`
+ — общий проброс argv и хвост main(); шаблоны `run_mode_main`/`ModeRun`).
  Барьер
  «имя — один компонент пути»
   (`safety.py`) живёт в `normalizer/`, а не в `shared/`: checker ничего не

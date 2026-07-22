@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import argparse
 
+from ..shared.cli import base_argv
+
 
 def add_normalizer_argument(pars: argparse.ArgumentParser) -> None:
     """Добавить флаги режима нормализации в переданный pars."""
@@ -19,7 +21,7 @@ def add_normalizer_argument(pars: argparse.ArgumentParser) -> None:
 
 def normalizer_argv_from_namespace(args: argparse.Namespace) -> list[str]:
     """Восстановить argv режима нормализации из флагов диспетчера."""
-    argv: list[str] = [args.path] if args.path else []
+    argv = base_argv(args)
     if args.dry_run:
         argv.append("--dry-run")
     return argv

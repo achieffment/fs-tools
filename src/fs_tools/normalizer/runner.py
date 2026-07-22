@@ -12,7 +12,7 @@ import importlib
 import sys
 from pathlib import Path
 
-from ..shared.cli import choose_root, make_parser
+from ..shared.cli import dispatch_run, make_parser
 from .cli_args import add_normalizer_argument
 
 _DESCRIPTION = (
@@ -34,11 +34,14 @@ def _build_parser() -> argparse.ArgumentParser:
     return pars
 
 
-def run(root: Path, *, dry_run: bool = False) -> int:
+def run(root: Path, *, dry_run: bool = False, config_path: Path | None = None) -> int:
     """Нормализует содержимое каталога. 0 — без реальных ошибок (безопасные конфликты
     входят сюда); 1 — режим недоступен (нет `Unidecode`) либо `.fs-nrm` есть, но не
     удалось прочитать (фильтр не отключаем молча — прогон останавливается); 2 — часть
     os.rename упала с OSError.
+
+    `config_path` (из `--config`) задаёт фильтр `.fs-nrm` с произвольным именем; иначе
+    он читается как `root/.fs-nrm`.
     """
     try:
         ignore_mod = importlib.import_module(".ignore", __package__)
@@ -52,12 +55,12 @@ def run(root: Path, *, dry_run: bool = False) -> int:
         sys.stderr.write(f"{exc}\n")
         return 1
     try:
-        fs_ignore = load_fs_ignore(root)
+        fs_ignore = load_fs_ignore(root, config_path=config_path)
     except FsIgnoreError as exc:
         sys.stderr.write(f"Ошибка: {exc}\n")
         return 1
     fsnm = FsNormalizer(build_normalizer(), fs_ignore)
-    renamed, skipped = fsnm.apply(root, dry_run=dry_run)
+    renamed, skipped = fsnm.apply(root, dry_run=dry_run, config_path=config_path)
     print(format_report(root, fsnm, renamed, skipped, dry_run=dry_run))
     mode = "dry-run" if dry_run else "production"
     # Журнал — вторичный артефакт: план/переименования уже вычислены, поэтому сбой
@@ -76,7 +79,8 @@ def main(argv: list[str] | None = None) -> int:
     2 — часть os.rename упала с OSError.
     """
     args = _build_parser().parse_args(argv)
-    root = choose_root(args.path, header=_HEADER, prompt=_PROMPT)
-    if root is None:
-        return 1
-    return run(root, dry_run=args.dry_run)
+
+    def _run(root: Path, *, config_path: Path | None) -> int:
+        return run(root, dry_run=args.dry_run, config_path=config_path)
+
+    return dispatch_run(args, run=_run, header=_HEADER, prompt=_PROMPT)

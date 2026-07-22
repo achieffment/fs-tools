@@ -55,6 +55,9 @@ class Profile:
     after_push: str = "nothing"
     verify: bool = True
     backup_path: Path | None = None
+    # Имя активного файла конфига из --config (произвольное) — исключается из передачи
+    # наравне с `.fs-syn.toml`; None → стандартное имя, уже в списке артефактов.
+    config_name: str | None = None
 
 
 @dataclass
@@ -152,6 +155,7 @@ def _build_profile(
     bare: dict[str, Any],
     defaults: dict[str, Any],
     root: Path,
+    config_name: str | None,
 ) -> Profile:
     name = bare.get("name")
     if not isinstance(name, str) or not name.strip():
@@ -187,6 +191,7 @@ def _build_profile(
 
     profile = Profile(name=name, kind=kind, source_path=source_path, target_path=target_path)
     profile.delete = kind == "sync"
+    profile.config_name = config_name
 
     if (val := pick("exclude")) is not None:
         profile.exclude = _as_str_list(val, name, "exclude")
@@ -238,8 +243,12 @@ def _build_profile(
     return profile
 
 
-def parse_config(text: str, root: Path) -> Config:
-    """Разобрать содержимое .fs-syn.toml в модель профилей (без чтения файла)."""
+def parse_config(text: str, root: Path, *, config_name: str | None = None) -> Config:
+    """Разобрать содержимое .fs-syn.toml в модель профилей (без чтения файла).
+
+    `config_name` — имя активного конфига из `--config`; прокидывается в каждый профиль,
+    чтобы кастомно названный конфиг исключался из передачи (см. `Profile.config_name`).
+    """
     try:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as exc:
@@ -257,7 +266,7 @@ def parse_config(text: str, root: Path) -> Config:
         for bare in entries:
             if not isinstance(bare, dict):
                 raise ConfigError(f"секция [[{kind}]] должна быть массивом таблиц")
-            roll.append(_build_profile(kind, bare, defaults, root))
+            roll.append(_build_profile(kind, bare, defaults, root, config_name))
 
     if not roll:
         raise ConfigError(f"{CONFIG_NAME}: не найдено ни одного профиля [[sync]]/[[backup]]")
@@ -271,13 +280,19 @@ def parse_config(text: str, root: Path) -> Config:
     return Config(root=root, roll=roll)
 
 
-def load_config(root: Path) -> Config:
-    """Прочитать root/.fs-syn.toml и разобрать его. Нет файла → ConfigError."""
-    path = root / CONFIG_NAME
+def load_config(root: Path, *, config_path: Path | None = None) -> Config:
+    """Прочитать конфиг синхронизации и разобрать его. Нет файла → ConfigError.
+
+    `config_path` задан (пришёл из `--config`) → читается именно этот файл с
+    произвольным именем; иначе — `root/.fs-syn.toml` (текущее поведение). Относительные
+    `local_root`/`remote_root` в обоих случаях отсчитываются от `root` (каталога конфига).
+    """
+    path = config_path if config_path is not None else root / CONFIG_NAME
     if not path.is_file():
         raise ConfigError(f"в каталоге {root} нет файла {CONFIG_NAME}")
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
         raise ConfigError(f"не удалось прочитать {path}: {exc}") from exc
-    return parse_config(text, root)
+    config_name = config_path.name if config_path is not None else None
+    return parse_config(text, root, config_name=config_name)

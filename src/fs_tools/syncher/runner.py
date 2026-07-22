@@ -12,8 +12,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from ..shared.cli import make_parser, resolve_root
-from ..shared.picker import pick_directory
+from ..shared.cli import dispatch_run, make_parser
 from .cli_args import add_sync_argument
 from .config import Config, ConfigError, Profile, is_ssh_target, load_config
 from .log import write_fs_log
@@ -107,15 +106,16 @@ def _run_profile(profile: Profile, *, dry_run: bool, force: bool) -> ProfileRepo
     return report
 
 
-def run(root: Path, args: argparse.Namespace) -> int:
+def run(root: Path, args: argparse.Namespace, *, config_path: Path | None = None) -> int:
     """Прогнать профили в каталоге root; вернуть наихудший код (0 < 2 < 3).
 
-    Загружает .fs-syn.toml, отбирает профили, проверяет наличие ssh для SSH-целей
-    (ошибки запуска → 1), прогоняет профили последовательно, печатает отчёт, дописывает
+    Загружает конфиг (`.fs-syn.toml` либо файл из `--config` с произвольным именем через
+    `config_path`), отбирает профили, проверяет наличие ssh для SSH-целей (ошибки
+    запуска → 1), прогоняет профили последовательно, печатает отчёт, дописывает
     .fs-log.log и в production-прогоне шлёт веб-хук при наихудшем коде 2/3.
     """
     try:
-        cfg = load_config(root)
+        cfg = load_config(root, config_path=config_path)
         selected = _select_roll(cfg, args.profile)
     except ConfigError as exc:
         sys.stderr.write(f"Ошибка: {exc}\n")
@@ -167,14 +167,12 @@ def main(argv: list[str] | None = None) -> int:
     """0 — успех; 1 — ошибка запуска; 2 — ошибка rsync/offload; 3 — delete-guard."""
     args = _build_parser().parse_args(argv)
 
-    # Аргумент-каталог минует диалог; иначе — интерактивный выбор.
-    targ = args.path if args.path else pick_directory(_HEADER, _PROMPT)
-    root = resolve_root(targ)
-    if root is None:
-        return 1
+    # --config задаёт корень своим каталогом; иначе аргумент-каталог или диалог. Проверка
+    # rsync — уже после выбора корня (внутри колбэка), чтобы диалог отработал первым.
+    def _run(root: Path, *, config_path: Path | None) -> int:
+        if not rsync_available():
+            sys.stderr.write("Ошибка: не найден rsync (установите rsync и повторите).\n")
+            return 1
+        return run(root, args, config_path=config_path)
 
-    if not rsync_available():
-        sys.stderr.write("Ошибка: не найден rsync (установите rsync и повторите).\n")
-        return 1
-
-    return run(root, args)
+    return dispatch_run(args, run=_run, header=_HEADER, prompt=_PROMPT)

@@ -7,6 +7,7 @@ from __future__ import annotations
 from .config import (
     CONFIG_NAME,
     ContentRule,
+    FolderNameSpec,
     Group,
     GroupFile,
     SchemeConfig,
@@ -34,6 +35,7 @@ __all__ = [
     "Group",
     "GroupFile",
     "ContentRule",
+    "FolderNameSpec",
     "CONFIG_NAME",
     "FS_LOG",
     "write_fs_log",

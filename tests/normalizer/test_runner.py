@@ -105,6 +105,28 @@ def test_argument_bypasses_picker(tmp_path, monkeypatch):
     assert (tmp_path / "otchiot.txt").exists()
 
 
+def test_config_flag_uses_named_ignore_and_its_dir_as_root(tmp_path, monkeypatch):
+    """--config задаёт фильтр с произвольным (видимым) именем; корень = его каталог.
+
+    Имя конфига само подлежало бы нормализации («Мой Фильтр.nrm» → «moi-filtr.nrm»),
+    но активный конфиг из --config исключается из переименования (как скрытый .fs-nrm).
+    """
+    (tmp_path / "Отчёт.txt").write_text("x")
+    cfg = tmp_path / "Мой Фильтр.nrm"
+    cfg.write_text("Отчёт.txt\n", encoding="utf-8")  # исключаем файл из нормализации
+
+    def _boom(*a, **k):
+        """Вспомогательная функция для теста."""
+        raise AssertionError("pick_directory не должен вызываться при --config")
+
+    monkeypatch.setattr("fs_tools.shared.cli.pick_directory", _boom)
+    assert main(["--config", str(cfg)]) == 0
+    assert (tmp_path / "Отчёт.txt").exists()            # исключён фильтром — не переименован
+    assert (tmp_path / "otchiot.txt").exists() is False
+    assert cfg.exists()                                 # сам конфиг не переименован
+    assert not (tmp_path / "moi-filtr.nrm").exists()
+
+
 def test_main_dry_run_returns_zero_without_changes(tmp_path, monkeypatch, capsys):
     """Проверяет сценарий: main dry run returns zero without changes."""
     (tmp_path / "Отчёт.txt").write_text("x")

@@ -164,6 +164,79 @@ def test_default_rule_extensions_without_dot_raises(
         load_scheme_config(root)
 
 
+def test_folder_rule_defaults_parsed(write_scheme_toml: Callable[[str], Path]) -> None:
+    """folder без полей -> FolderNameSpec(prefix='', suffix='', mode='equals')."""
+    root = write_scheme_toml(
+        '[[group]]\n'
+        'name = "G"\n'
+        'default_rule = { line = 1, folder = {} }\n'
+    )
+    group = load_scheme_config(root).group_by_name("G")
+    assert group is not None
+    assert group.default_rule is not None
+    rule = group.default_rule
+    assert rule.text is None
+    assert rule.folder is not None
+    assert (rule.folder.prefix, rule.folder.suffix, rule.folder.mode) == ("", "", "equals")
+
+
+def test_folder_rule_full_parsed(write_scheme_toml: Callable[[str], Path]) -> None:
+    """folder с prefix/suffix/mode разбирается в FolderNameSpec."""
+    root = write_scheme_toml(
+        '[[group]]\n'
+        'name = "G"\n\n'
+        '  [[group.file]]\n'
+        '  name = "_main.md"\n'
+        '  line = 1\n'
+        '  folder = { prefix = "## ", suffix = " —", mode = "contains" }\n'
+    )
+    group = load_scheme_config(root).group_by_name("G")
+    assert group is not None
+    (main_file,) = group.files_by_name("_main.md")
+    spec = main_file.rule.folder
+    assert spec is not None
+    assert (spec.prefix, spec.suffix, spec.mode) == ("## ", " —", "contains")
+    assert main_file.rule.text is None
+
+
+def test_folder_and_text_together_raises(write_scheme_toml: Callable[[str], Path]) -> None:
+    """text и folder вместе -> ошибка (ровно одно из двух)."""
+    root = write_scheme_toml(
+        '[[group]]\nname = "G"\n'
+        'default_rule = { line = 1, text = "# X", folder = {} }\n'
+    )
+    with pytest.raises(SchemeConfigError):
+        load_scheme_config(root)
+
+
+def test_neither_text_nor_folder_raises(write_scheme_toml: Callable[[str], Path]) -> None:
+    """Ни text, ни folder -> ошибка (правило без ожидания бессмысленно)."""
+    root = write_scheme_toml(
+        '[[group]]\nname = "G"\ndefault_rule = { line = 1 }\n'
+    )
+    with pytest.raises(SchemeConfigError):
+        load_scheme_config(root)
+
+
+def test_folder_not_a_table_raises(write_scheme_toml: Callable[[str], Path]) -> None:
+    """folder не таблица -> ошибка."""
+    root = write_scheme_toml(
+        '[[group]]\nname = "G"\ndefault_rule = { line = 1, folder = "x" }\n'
+    )
+    with pytest.raises(SchemeConfigError):
+        load_scheme_config(root)
+
+
+def test_folder_unknown_mode_raises(write_scheme_toml: Callable[[str], Path]) -> None:
+    """folder.mode вне {equals, contains} -> ошибка."""
+    root = write_scheme_toml(
+        '[[group]]\nname = "G"\n'
+        'default_rule = { line = 1, folder = { mode = "startswith" } }\n'
+    )
+    with pytest.raises(SchemeConfigError):
+        load_scheme_config(root)
+
+
 def test_group_name_not_unique_raises(write_scheme_toml: Callable[[str], Path]) -> None:
     """Дублирующееся имя группы — ошибка."""
     root = write_scheme_toml('[[group]]\nname = "G"\n\n[[group]]\nname = "G"\n')

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from fs_tools.schemer import FsSchemer, parse_scheme_config
+from fs_tools.schemer import FsSchemer, SchemeConfig, parse_scheme_config
 
 _CONFIG = """
 [defaults]
@@ -58,7 +58,12 @@ name = "_Resources"
 
 def _kinds(root: Path) -> dict[str, str]:
     """path -> kind для каждого нарушения (удобно для точечных assert)."""
-    result = FsSchemer(parse_scheme_config(_CONFIG)).check(root)
+    return _kinds_of(parse_scheme_config(_CONFIG), root)
+
+
+def _kinds_of(config: SchemeConfig, root: Path) -> dict[str, str]:
+    """path -> kind для нарушений по произвольному конфигу."""
+    result = FsSchemer(config).check(root)
     return {vio.path: vio.kind for vio in result.violations}
 
 
@@ -447,6 +452,136 @@ def test_default_rule_extensions_case_insensitive(
     result = FsSchemer(config).check(root)
     assert not result.violations
     assert result.files_checked == 1
+
+
+def test_folder_rule_equals_matches_group_name(
+    make_tree: Callable[[Iterable[str]], Path],
+) -> None:
+    """folder equals: строка 1 == prefix + имя папки; при совпадении нарушений нет."""
+    config = parse_scheme_config(
+        '[[group]]\n'
+        'name = "Learn"\n\n'
+        '  [[group.file]]\n'
+        '  name = "_main.md"\n'
+        '  line = 1\n'
+        '  folder = { prefix = "# " }\n'
+    )
+    root = make_tree(["Topic/Learn/"])
+    _write(root, "Topic/Learn/_main.md", "# Learn\n")
+    assert not FsSchemer(config).check(root).violations
+
+
+def test_folder_rule_equals_mismatch_reports_built_expected(
+    make_tree: Callable[[Iterable[str]], Path],
+) -> None:
+    """folder equals: несовпадение -> bad_header с ожиданием, собранным из имени папки."""
+    config = parse_scheme_config(
+        '[[group]]\n'
+        'name = "Learn"\n\n'
+        '  [[group.file]]\n'
+        '  name = "_main.md"\n'
+        '  line = 1\n'
+        '  folder = { prefix = "# " }\n'
+    )
+    root = make_tree(["Topic/Learn/"])
+    _write(root, "Topic/Learn/_main.md", "# Другое\n")
+    (vio,) = [
+        v for v in FsSchemer(config).check(root).violations
+        if v.path == "Topic/Learn/_main.md"
+    ]
+    assert vio.kind == "bad_header"
+    assert vio.expected == "# Learn"
+    assert vio.actual == "# Другое"
+
+
+def test_folder_rule_heading_level_via_prefix(
+    make_tree: Callable[[Iterable[str]], Path],
+) -> None:
+    """Уровень заголовка регулируется prefix: '## ' требует H2-строку от имени папки."""
+    config = parse_scheme_config(
+        '[[group]]\n'
+        'name = "Learn"\n\n'
+        '  [[group.file]]\n'
+        '  name = "_main.md"\n'
+        '  line = 1\n'
+        '  folder = { prefix = "## " }\n'
+    )
+    root = make_tree(["Topic/Learn/"])
+    _write(root, "Topic/Learn/_main.md", "## Learn\n")
+    assert not FsSchemer(config).check(root).violations
+
+
+def test_folder_rule_contains_substring(
+    make_tree: Callable[[Iterable[str]], Path],
+) -> None:
+    """folder contains: имя папки достаточно встретить как подстроку строки."""
+    config = parse_scheme_config(
+        '[[group]]\n'
+        'name = "Learn"\n\n'
+        '  [[group.file]]\n'
+        '  name = "_main.md"\n'
+        '  line = 1\n'
+        '  folder = { mode = "contains" }\n'
+    )
+    root = make_tree(["Topic/Learn/"])
+    _write(root, "Topic/Learn/_main.md", "Раздел про Learn и прочее\n")
+    assert not FsSchemer(config).check(root).violations
+
+
+def test_folder_rule_contains_missing_substring_reports(
+    make_tree: Callable[[Iterable[str]], Path],
+) -> None:
+    """folder contains: имя папки отсутствует в строке -> bad_header."""
+    config = parse_scheme_config(
+        '[[group]]\n'
+        'name = "Learn"\n\n'
+        '  [[group.file]]\n'
+        '  name = "_main.md"\n'
+        '  line = 1\n'
+        '  folder = { mode = "contains" }\n'
+    )
+    root = make_tree(["Topic/Learn/"])
+    _write(root, "Topic/Learn/_main.md", "совсем другое\n")
+    assert _kinds_of(config, root)["Topic/Learn/_main.md"] == "bad_header"
+
+
+def test_folder_rule_default_rule_applies_to_plain_files(
+    make_tree: Callable[[Iterable[str]], Path],
+) -> None:
+    """folder в default_rule распространяется на обычные файлы группы."""
+    config = parse_scheme_config(
+        '[[group]]\n'
+        'name = "Learn"\n'
+        'default_rule = { line = 1, folder = { prefix = "# " } }\n'
+    )
+    root = make_tree(["Topic/Learn/"])
+    _write(root, "Topic/Learn/a.md", "# Learn\n")
+    _write(root, "Topic/Learn/b.md", "# Другое\n")
+    kinds = _kinds_of(config, root)
+    assert "Topic/Learn/a.md" not in kinds
+    assert kinds["Topic/Learn/b.md"] == "bad_header"
+
+
+def test_folder_rule_missing_line_uses_built_expected(
+    make_tree: Callable[[Iterable[str]], Path],
+) -> None:
+    """folder: файл короче нужной строки -> missing_line с ожиданием от имени папки."""
+    config = parse_scheme_config(
+        '[[group]]\n'
+        'name = "Learn"\n\n'
+        '  [[group.file]]\n'
+        '  name = "_main.md"\n'
+        '  line = 3\n'
+        '  folder = { prefix = "## " }\n'
+    )
+    root = make_tree(["Topic/Learn/"])
+    _write(root, "Topic/Learn/_main.md", "line1\n")
+    (vio,) = [
+        v for v in FsSchemer(config).check(root).violations
+        if v.path == "Topic/Learn/_main.md"
+    ]
+    assert vio.kind == "missing_line"
+    assert vio.expected == "## Learn"
 
 
 def test_default_rule_extensions_and_exclude_combined(

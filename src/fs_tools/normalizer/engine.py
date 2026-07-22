@@ -45,7 +45,7 @@ class FsNormalizer:
             return False
         return self.ignorer.matches(path.relative_to(root), is_dir)
 
-    def _collect(self, root: Path) -> list[Path]:
+    def _collect(self, root: Path, config_path: Path | None = None) -> list[Path]:
         # При наличии override-правил (`!`) нельзя обрезать исключённые каталоги:
         # внутри могут быть возвращённые потомки, до которых надо дойти. Тогда
         # заходим во все нескрытые каталоги, а skip/normalize решаем по объекту.
@@ -67,16 +67,25 @@ class FsNormalizer:
             for name in filenames:
                 if self._hidden(name):
                     continue
+                if config_path is not None and base / name == config_path:
+                    continue                          # активный конфиг из --config не трогаем
                 if not self._skip(base / name, root, is_dir=False):
                     items.append(base / name)
         # Корневой каталог не добавляется (берём только его содержимое) -> не переименовывается.
         # Сам .fs-nrm лежит в корне (имя на `.`) -> отсекается `_hidden` выше: не
-        # нормализуется и не попадает в матчинг, отдельной защиты не требует.
+        # нормализуется и не попадает в матчинг, отдельной защиты не требует. Фильтр из
+        # --config с видимым именем защищается отдельно (`config_path` выше).
         return items
 
-    def apply(self, root: Path, *, dry_run: bool = False) -> tuple[int, int]:
-        """Применить нормализацию ко всему содержимому root и вернуть (renamed, skipped)."""
-        items = self._collect(root)
+    def apply(
+        self, root: Path, *, dry_run: bool = False, config_path: Path | None = None
+    ) -> tuple[int, int]:
+        """Применить нормализацию ко всему содержимому root и вернуть (renamed, skipped).
+
+        `config_path` (активный фильтр из `--config` с произвольным видимым именем)
+        исключается из переименования — иначе нормализатор переименовал бы сам конфиг.
+        """
+        items = self._collect(root, config_path)
         # Самые вложенные — первыми: дети переименовываются раньше родителей.
         items.sort(key=lambda p: len(p.parts), reverse=True)
         # Списки/счётчики сбрасываются на каждом вызове. В renames — только успешные

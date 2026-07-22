@@ -110,7 +110,7 @@ def test_fs_log_keeps_success_conflict_error_order(tmp_path, monkeypatch):
         tmp_path / "a b.md",
         tmp_path / "Плохой.doc",
     ]
-    monkeypatch.setattr(FsNormalizer, "_collect", lambda _self, _root: ordered)
+    monkeypatch.setattr(FsNormalizer, "_collect", lambda _self, _root, _cfg=None: ordered)
     base_rename = os.rename
 
     def rename_with_error(src: Path, dst: Path) -> None:

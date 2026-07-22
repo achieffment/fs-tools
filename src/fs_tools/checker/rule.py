@@ -115,14 +115,16 @@ class FsRule:
     negation: Negation
 
 
-def load_fs_rule(root: Path) -> FsRule:
-    """Читает .fs-chk из корня проверки (`utf-8-sig` — BOM проглатывается).
+def load_fs_rule(root: Path, *, config_path: Path | None = None) -> FsRule:
+    """Читает файл правил (`utf-8-sig` — BOM проглатывается).
 
-    Нет файла -> FsRuleError (некорректный запуск). Пропуск
-    комментариев (ведущий `#`) и пустых строк делает сам этот разбор для ВСЕГО файла
-    (до классификации) — в pathspec уходят `!`-шаблоны без ведущих `!`.
+    `config_path` задан (пришёл из `--config`) → читается именно этот файл с
+    произвольным именем; иначе — `root/.fs-chk` (текущее поведение). Нет файла ->
+    FsRuleError (некорректный запуск). Пропуск комментариев (ведущий `#`) и пустых
+    строк делает сам этот разбор для ВСЕГО файла (до классификации) — в pathspec уходят
+    `!`-шаблоны без ведущих `!`.
     """
-    path = root / ".fs-chk"
+    path = config_path if config_path is not None else root / ".fs-chk"
     if not path.is_file():
         raise FsRuleError(f"в выбранном каталоге нет файла .fs-chk: {path}")
     try:

@@ -214,6 +214,53 @@ def test_apply_root_missing_directory_returns_one(
     assert "каталог не найден" in capsys.readouterr().err
 
 
+def test_config_flag_uses_named_file_and_its_dir_as_root(
+    monkeypatch: pytest.MonkeyPatch,
+    make_tree: Callable[[Iterable[str]], Path],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """--config задаёт конфиг с произвольным именем; корень = его каталог, picker не нужен."""
+    root = make_tree(["Topic/_Resources/note.md"])
+    cfg = root / "prod.fs-sch.toml"
+    cfg.write_text(_CONFIG, encoding="utf-8")
+
+    def _boom(*a: object, **k: object) -> str:
+        """Вспомогательная функция для теста."""
+        raise AssertionError("pick_directory не должен вызываться при --config")
+
+    monkeypatch.setattr("fs_tools.shared.cli.pick_directory", _boom)
+    monkeypatch.setattr(runner, "send_webhook", lambda text: True)
+    code = runner.main(["--config", str(cfg)])
+    assert code == 0
+    assert "Статус: ok. Нарушений нет." in capsys.readouterr().out
+
+
+def test_config_flag_wins_over_positional_path(
+    monkeypatch: pytest.MonkeyPatch,
+    make_tree: Callable[[Iterable[str]], Path],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Заданы и path, и --config: побеждает --config (корень = каталог конфига)."""
+    base = make_tree(["Config/Topic/_Resources/note.md", "Other/"])
+    cfg_root = base / "Config"
+    cfg = cfg_root / "prod.fs-sch.toml"
+    cfg.write_text(_CONFIG, encoding="utf-8")
+    other = base / "Other"  # передаётся позиционно, но игнорируется
+    monkeypatch.setattr(runner, "send_webhook", lambda text: True)
+    code = runner.main([str(other), "--config", str(cfg)])
+    assert code == 0
+    assert f"Каталог: {cfg_root}" in capsys.readouterr().out
+
+
+def test_config_flag_missing_file_returns_one(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """--config на несуществующий файл -> код 1."""
+    code = runner.main(["--config", "/no/such/prod.fs-sch.toml"])
+    assert code == 1
+    assert "файл конфига не найден" in capsys.readouterr().err
+
+
 def test_no_violations_logs_empty_result_no_webhook(
     monkeypatch: pytest.MonkeyPatch,
     make_tree: Callable[[Iterable[str]], Path],

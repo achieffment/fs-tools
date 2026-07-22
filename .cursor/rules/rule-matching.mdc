@@ -8,7 +8,9 @@ alwaysApply: false
 
 `.fs-chk` — gitignore-подобный синтаксис с **инвертированным** смыслом: строки
 задают пути, которые ОБЯЗАНЫ существовать. Разбор — `fs_tools/checker/rule.py`,
-проверка — `fs_tools/checker/engine.py`.
+проверка — `fs_tools/checker/engine.py`. Файл правил можно указать флагом
+`-c/--config PATH` с произвольным именем (корень запуска = каталог этого файла,
+`load_fs_rule(root, config_path=...)`); иначе читается `root/.fs-chk`.
 
 ## Парсинг (rule.py)
 

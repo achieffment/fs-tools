@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import argparse
 
+from ..shared.cli import base_argv
+
 
 def add_sync_argument(pars: argparse.ArgumentParser) -> None:
     """Добавить флаги режима синхронизации в переданный pars."""
@@ -33,7 +35,7 @@ def add_sync_argument(pars: argparse.ArgumentParser) -> None:
     )
 def sync_argv_from_namespace(args: argparse.Namespace) -> list[str]:
     """Восстановить argv режима синхронизации из разобранных диспетчером флагов."""
-    argv: list[str] = [args.path] if args.path else []
+    argv = base_argv(args)
     for name in args.profile or []:
         argv = argv + ["--profile", name]
     if args.all:

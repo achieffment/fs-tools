@@ -3,8 +3,9 @@
 Классификация узла: каталог — «групповой», если его basename совпадает с именем
 одной из групп конфига (регистрозависимо, на любой глубине); иначе — «тематический».
 Групповые узлы проверяются по F1/F4 (обязательный файл), F7/F9–F13 (опциональный
-файл с контент-правилом), F2/F3/F5/F6/F8 (контент — литеральное совпадение
-`line`/`text`) и F14 (не должна существовать пустой — рекурсивно, в т.ч. вложенные
+файл с контент-правилом), F2/F3/F5/F6/F8 (контент строки `line`: литеральное
+совпадение с `text` либо шаблон от имени папки `folder` — `equals`/`contains`) и
+F14 (не должна существовать пустой — рекурсивно, в т.ч. вложенные
 подпапки). Тематические узлы проверяются по F15 (файлы напрямую в узле запрещены;
 сам `.fs-sch.toml` под неё не попадает — он скрытый и отсеян общим фильтром).
 `group.file`/`default_rule` применяются только к файлам, лежащим НЕПОСРЕДСТВЕННО в
@@ -94,23 +95,49 @@ def _matches_extension_filter(name: str, rule: ContentRule) -> bool:
     return True
 
 
-def _check_content(target: Path, rel: str, rule: ContentRule) -> Violation | None:
-    """Проверить `line`/`text` файла: `missing_line` короче, `bad_header` не совпал.
+def _expected_text(rule: ContentRule, folder_name: str) -> str:
+    """Ожидаемый текст строки: литеральный `text` либо шаблон от имени папки.
 
-    Файл не удалось прочитать (нет прав, гонка удаления, не-UTF-8 содержимое) —
-    отдельная категория `read_error`, а не `missing_line`: это техническая ошибка
-    чтения, а не содержательное несовпадение, и текст исключения важен для диагностики.
+    Для `folder` возвращается собранный `prefix + имя_папки + suffix` — это и есть
+    ожидаемая строка (`equals`) или требуемая подстрока (`contains`); в обоих случаях
+    показывается пользователю в отчёте как «ожидается …».
+    """
+    folder = rule.folder
+    if folder is not None:
+        return f"{folder.prefix}{folder_name}{folder.suffix}"
+    # `text` гарантированно задан валидацией (ровно одно из text/folder непусто).
+    return rule.text if rule.text is not None else ""
+
+
+def _line_matches(rule: ContentRule, actual: str, expected: str) -> bool:
+    """Совпадает ли строка с уже вычисленным `expected` (с учётом `folder.mode`)."""
+    if rule.folder is not None and rule.folder.mode == "contains":
+        return expected in actual
+    return actual == expected
+
+
+def _check_content(
+    target: Path, rel: str, rule: ContentRule, folder_name: str
+) -> Violation | None:
+    """Проверить строку `line` файла: `missing_line` короче, `bad_header` не совпал.
+
+    `folder_name` — имя папки, в которой лежит файл: нужно для правил с `folder`
+    (ожидание строится от него); для литеральных `text`-правил не используется. Файл
+    не удалось прочитать (нет прав, гонка удаления, не-UTF-8 содержимое) — отдельная
+    категория `read_error`, а не `missing_line`: это техническая ошибка чтения, а не
+    содержательное несовпадение, и текст исключения важен для диагностики.
     """
     try:
         text = target.read_text(encoding="utf-8-sig")
     except (OSError, UnicodeDecodeError) as exc:
         return Violation(path=rel, kind="read_error", actual=str(exc))
     lines = text.splitlines()
+    expected = _expected_text(rule, folder_name)
     if len(lines) < rule.line:
-        return Violation(path=rel, kind="missing_line", expected=rule.text)
+        return Violation(path=rel, kind="missing_line", expected=expected)
     actual = lines[rule.line - 1]
-    if actual != rule.text:
-        return Violation(path=rel, kind="bad_header", expected=rule.text, actual=actual)
+    if not _line_matches(rule, actual, expected):
+        return Violation(path=rel, kind="bad_header", expected=expected, actual=actual)
     return None
 
 
@@ -121,8 +148,14 @@ class FsSchemer:
         self._config = config
         self._groups_by_name = {group.name: group for group in config.groups}
 
-    def check(self, root: Path) -> SchemerResult:
-        """Обходит `root`, собирает нарушения (дедуп+сорт) и счётчики групп/файлов."""
+    def check(self, root: Path, *, skip_root_name: str | None = None) -> SchemerResult:
+        """Обходит `root`, собирает нарушения (дедуп+сорт) и счётчики групп/файлов.
+
+        `skip_root_name` — имя файла, лежащего НЕПОСРЕДСТВЕННО в `root`, которое надо
+        игнорировать наравне со скрытыми: так исключается активный конфиг из `--config`
+        с произвольным (видимым) именем, если он лежит в проверяемом корне — иначе он
+        сам дал бы `loose_file` (скрытый `.fs-sch.toml` отсеивается фильтром скрытых).
+        """
         violations: set[Violation] = set()
         groups_checked = 0
         files_checked = 0
@@ -130,6 +163,8 @@ class FsSchemer:
             curr = Path(dirpath)
             dirnames[:] = _visible_dirnames(dirnames)
             visible_files = _visible_filenames(filenames)
+            if skip_root_name is not None and curr == root:
+                visible_files = [name for name in visible_files if name != skip_root_name]
             group = self._groups_by_name.get(curr.name)
             if group is not None:
                 groups_checked = groups_checked + 1
@@ -187,7 +222,7 @@ class FsSchemer:
                 continue
             for entry in entries:
                 files_checked = files_checked + 1
-                content = _check_content(curr / name, rel, entry.rule)
+                content = _check_content(curr / name, rel, entry.rule, curr.name)
                 if content is not None:
                     violations.add(content)
 
@@ -200,7 +235,7 @@ class FsSchemer:
                     continue
                 files_checked = files_checked + 1
                 rel = (rel_dir / name).as_posix()
-                content = _check_content(curr / name, rel, rule)
+                content = _check_content(curr / name, rel, rule, curr.name)
                 if content is not None:
                     violations.add(content)
 
