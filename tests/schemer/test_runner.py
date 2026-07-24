@@ -214,6 +214,25 @@ def test_apply_root_missing_directory_returns_one(
     assert "каталог не найден" in capsys.readouterr().err
 
 
+def test_folder_level_above_root_returns_one(
+    monkeypatch: pytest.MonkeyPatch,
+    make_tree: Callable[[Iterable[str]], Path],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """mode=folder, level выше корня проверки -> код 1 (ошибка конфига на этапе обхода)."""
+    root = make_tree(["_Inf/"])
+    (root / "_Inf" / "_main.md").write_text("# x\n", encoding="utf-8")
+    (root / ".fs-sch.toml").write_text(
+        '[[group]]\nname = "_Inf"\n'
+        '  [[group.file]]\n  name = "_main.md"\n  line = 1\n'
+        '  mode = "folder"\n  level = 2\n  prefix = "# "\n',
+        encoding="utf-8",
+    )
+    code = _run(monkeypatch, str(root))
+    assert code == 1
+    assert "уводит выше корня" in capsys.readouterr().err
+
+
 def test_config_flag_uses_named_file_and_its_dir_as_root(
     monkeypatch: pytest.MonkeyPatch,
     make_tree: Callable[[Iterable[str]], Path],

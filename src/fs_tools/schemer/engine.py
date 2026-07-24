@@ -5,7 +5,8 @@
 Групповые узлы проверяются по F1/F4 (обязательный файл), F7/F9–F13 (опциональный
 файл с контент-правилом), F2/F3/F5/F6/F8 (контент строки `line`: ожидание
 `prefix` + база + `suffix`, где база — литерал `text` при `mode="text"` либо имя
-папки при `mode="folder"`; сравнение — `equals`/`contains` по `type`) и
+папки-предка при `mode="folder"` на `level` уровней вверх; сравнение —
+`equals`/`contains` по `type`) и
 F14 (не должна существовать пустой — рекурсивно, в т.ч. вложенные
 подпапки). Тематические узлы проверяются по F15 (файлы напрямую в узле запрещены;
 сам `.fs-sch.toml` под неё не попадает — он скрытый и отсеян общим фильтром).
@@ -37,7 +38,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from .config import ContentRule, Group, GroupFile, SchemeConfig
+from .config import ContentRule, Group, GroupFile, SchemeConfig, SchemeConfigError
 
 
 @dataclass(frozen=True)
@@ -96,12 +97,32 @@ def _matches_extension_filter(name: str, rule: ContentRule) -> bool:
     return True
 
 
+def _folder_name_at_level(root: Path, curr: Path, rel: str, level: int) -> str:
+    """Имя папки-предка `curr` на `level` уровней вверх (`0` — сама `curr`).
+
+    `level`, уводящий выше корня проверки `root`, — ошибка конфига
+    (`SchemeConfigError`, код возврата 1): статически это не проверить (зависит от
+    фактической глубины папки в дереве), поэтому контроль здесь, а не в `config.py`.
+    `level` за пределами дерева допускается вплоть до самого `root` (`level` равен
+    глубине папки → имя корневой папки).
+    """
+    depth = len(curr.relative_to(root).parts)
+    if level > depth:
+        raise SchemeConfigError(
+            f"{rel}: mode=folder, level={level} уводит выше корня проверки "
+            f"(глубина папки — {depth})"
+        )
+    ancestor = curr if level == 0 else curr.parents[level - 1]
+    return ancestor.name
+
+
 def _expected_text(rule: ContentRule, folder_name: str) -> str:
     """Ожидаемый текст строки: `prefix` + база + `suffix`.
 
-    База — литеральный `text` (`mode == "text"`) либо имя папки (`mode == "folder"`).
-    Возвращённая строка — это ожидаемая строка целиком (`equals`) или требуемая
-    подстрока (`contains`); в обоих случаях показывается в отчёте как «ожидается …».
+    База — литеральный `text` (`mode == "text"`) либо имя папки-предка (`mode ==
+    "folder"`, уровень `level` уже разрешён вызывающим в `folder_name`). Возвращённая
+    строка — это ожидаемая строка целиком (`equals`) или требуемая подстрока
+    (`contains`); в обоих случаях показывается в отчёте как «ожидается …».
     """
     # `text` гарантированно задан валидацией при `mode == "text"`.
     base = (rule.text if rule.text is not None else "") if rule.mode == "text" else folder_name
@@ -221,7 +242,8 @@ class FsSchemer:
                 continue
             for entry in entries:
                 files_checked = files_checked + 1
-                content = _check_content(curr / name, rel, entry.rule, curr.name)
+                folder_name = _folder_name_at_level(root, curr, rel, entry.rule.level)
+                content = _check_content(curr / name, rel, entry.rule, folder_name)
                 if content is not None:
                     violations.add(content)
 
@@ -234,7 +256,8 @@ class FsSchemer:
                     continue
                 files_checked = files_checked + 1
                 rel = (rel_dir / name).as_posix()
-                content = _check_content(curr / name, rel, rule, curr.name)
+                folder_name = _folder_name_at_level(root, curr, rel, rule.level)
+                content = _check_content(curr / name, rel, rule, folder_name)
                 if content is not None:
                     violations.add(content)
 

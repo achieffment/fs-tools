@@ -5,7 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from fs_tools.schemer import FsSchemer, SchemeConfig, parse_scheme_config
+from fs_tools.schemer import (
+    FsSchemer,
+    SchemeConfig,
+    SchemeConfigError,
+    parse_scheme_config,
+)
 
 _CONFIG = """
 [defaults]
@@ -614,6 +619,54 @@ def test_text_rule_prefix_and_contains_unified(
     ]
     assert vio.kind == "bad_header"
     assert vio.expected == "# Текст"
+
+
+def test_folder_level_uses_ancestor_name(
+    make_tree: Callable[[Iterable[str]], Path],
+) -> None:
+    """mode=folder, level=1: ожидание строится от имени РОДИТЕЛЬСКОЙ папки группы."""
+    config = parse_scheme_config(
+        '[[group]]\n'
+        'name = "_Inf"\n\n'
+        '  [[group.file]]\n'
+        '  name = "_main.md"\n'
+        '  line = 1\n'
+        '  mode = "folder"\n'
+        '  level = 1\n'
+        '  prefix = "# "\n'
+    )
+    root = make_tree(["Projects/PHP/example.com/_Inf/"])
+    # level=1 -> имя родителя _Inf, т.е. «example.com», а не имя группы «_Inf».
+    _write(root, "Projects/PHP/example.com/_Inf/_main.md", "# example.com\n")
+    assert not FsSchemer(config).check(root).violations
+    _write(root, "Projects/PHP/example.com/_Inf/_main.md", "# _Inf\n")
+    (vio,) = [
+        v for v in FsSchemer(config).check(root).violations
+        if v.path.endswith("_main.md")
+    ]
+    assert vio.kind == "bad_header"
+    assert vio.expected == "# example.com"
+
+
+def test_folder_level_above_root_raises(
+    make_tree: Callable[[Iterable[str]], Path],
+) -> None:
+    """mode=folder, level выше глубины папки относительно корня -> SchemeConfigError."""
+    config = parse_scheme_config(
+        '[[group]]\n'
+        'name = "_Inf"\n\n'
+        '  [[group.file]]\n'
+        '  name = "_main.md"\n'
+        '  line = 1\n'
+        '  mode = "folder"\n'
+        '  level = 2\n'
+        '  prefix = "# "\n'
+    )
+    # _Inf лежит прямо в корне (глубина 1); level=2 уводит выше корня.
+    root = make_tree(["_Inf/"])
+    _write(root, "_Inf/_main.md", "# что-то\n")
+    with pytest.raises(SchemeConfigError):
+        FsSchemer(config).check(root)
 
 
 def test_default_rule_extensions_and_exclude_combined(

@@ -248,6 +248,47 @@ def test_unknown_type_raises(write_scheme_toml: Callable[[str], Path]) -> None:
         load_scheme_config(root)
 
 
+def test_level_parsed_with_folder_mode(write_scheme_toml: Callable[[str], Path]) -> None:
+    """mode='folder' + level разбирается в ContentRule.level; дефолт (без ключа) — 0."""
+    root = write_scheme_toml(
+        '[[group]]\nname = "G"\n'
+        'default_rule = { line = 1, mode = "folder", level = 2 }\n'
+    )
+    group = load_scheme_config(root).group_by_name("G")
+    assert group is not None
+    assert group.default_rule is not None
+    assert group.default_rule.level == 2
+
+
+def test_level_default_zero(write_scheme_toml: Callable[[str], Path]) -> None:
+    """mode='folder' без level -> level == 0 (имя самой папки файла)."""
+    root = write_scheme_toml(
+        '[[group]]\nname = "G"\ndefault_rule = { line = 1, mode = "folder" }\n'
+    )
+    group = load_scheme_config(root).group_by_name("G")
+    assert group is not None
+    assert group.default_rule is not None
+    assert group.default_rule.level == 0
+
+
+def test_level_negative_raises(write_scheme_toml: Callable[[str], Path]) -> None:
+    """level < 0 -> ошибка."""
+    root = write_scheme_toml(
+        '[[group]]\nname = "G"\ndefault_rule = { line = 1, mode = "folder", level = -1 }\n'
+    )
+    with pytest.raises(SchemeConfigError):
+        load_scheme_config(root)
+
+
+def test_level_with_text_mode_raises(write_scheme_toml: Callable[[str], Path]) -> None:
+    """level при mode='text' -> ошибка (осмыслен только при mode='folder')."""
+    root = write_scheme_toml(
+        '[[group]]\nname = "G"\ndefault_rule = { line = 1, text = "# X", level = 1 }\n'
+    )
+    with pytest.raises(SchemeConfigError):
+        load_scheme_config(root)
+
+
 def test_group_name_not_unique_raises(write_scheme_toml: Callable[[str], Path]) -> None:
     """Дублирующееся имя группы — ошибка."""
     root = write_scheme_toml('[[group]]\nname = "G"\n\n[[group]]\nname = "G"\n')

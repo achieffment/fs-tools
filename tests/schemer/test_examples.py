@@ -23,7 +23,7 @@ def test_examples_matches_readme(capsys: pytest.CaptureFixture[str]) -> None:
     assert "Нарушения" not in out
     assert f"Каталог: {WAREHOUSE}" in out
     assert "Статус: error. Найдены нарушения структуры/контента." in out
-    assert "Сводка: проверено групп: 7; проверено файлов: 11; нарушений: 5." in out
+    assert "Сводка: проверено групп: 8; проверено файлов: 12; нарушений: 5." in out
 
     assert not (WAREHOUSE / FS_LOG).exists()
     log = (EXAMPLES / FS_LOG).read_text(encoding="utf-8")
@@ -41,3 +41,5 @@ def test_examples_matches_readme(capsys: pytest.CaptureFixture[str]) -> None:
     assert "Learn" not in log
     # Группа Knowledges: folder + prefix + suffix проходят — нарушений нет.
     assert "Code/Knowledges" not in log
+    # Группа _Inf: folder + level=1 (# example.com от имени родителя) проходит — нарушений нет.
+    assert "_Inf" not in log

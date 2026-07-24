@@ -33,9 +33,13 @@ class ContentRule:
 
     - `mode = "text"` (дефолт) — база берётся из литерала `text` (обязателен и
       непуст при этом режиме; при `mode = "folder"` — запрещён);
-    - `mode = "folder"` — база вычисляется из имени папки, в которой лежит файл
-      (для `group.file`/`default_rule` это всегда сама групповая папка); уровень
-      заголовка регулируется `prefix` (`"# "` — H1, `"## "` — H2 и т.д.).
+    - `mode = "folder"` — база вычисляется из имени папки-предка файла; уровень
+      предка задаёт `level` (`0` — сама папка файла, для `group.file`/`default_rule`
+      это групповая папка; `1` — её родитель; `2` — прародитель и т.д.); уровень
+      заголовка регулируется `prefix` (`"# "` — H1, `"## "` — H2 и т.д.). `level`
+      осмыслен только при `mode = "folder"` (при `mode = "text"` — запрещён), а
+      `level`, уводящий выше корня проверки, — ошибка конфига (проверяется движком
+      против фактической глубины папки, код возврата `1`).
 
     Способ сравнения строки с ожиданием задаёт `match_type` (TOML-ключ `type`):
 
@@ -65,6 +69,7 @@ class ContentRule:
     text: str | None = None
     prefix: str = ""
     suffix: str = ""
+    level: int = 0
     extensions: frozenset[str] | None = None
     exclude_extensions: frozenset[str] | None = None
 
@@ -201,6 +206,14 @@ def _build_content_rule(bare: dict[str, Any], where: str) -> ContentRule:
     elif text_bare is not None:
         raise SchemeConfigError(f"{where}: при «mode» = «folder» поле «text» недопустимо")
 
+    level = 0
+    if (val := bare.get("level")) is not None:
+        if mode != "folder":
+            raise SchemeConfigError(f"{where}: «level» осмыслен только при «mode» = «folder»")
+        level = _as_int(val, where, "level")
+        if level < 0:
+            raise SchemeConfigError(f"{where}: поле «level» должно быть ≥ 0")
+
     extensions: frozenset[str] | None = None
     if (val := bare.get("extensions")) is not None:
         extensions = _build_extension_set(val, where, "extensions")
@@ -214,6 +227,7 @@ def _build_content_rule(bare: dict[str, Any], where: str) -> ContentRule:
         text=text,
         prefix=prefix,
         suffix=suffix,
+        level=level,
         extensions=extensions,
         exclude_extensions=exclude_extensions,
     )

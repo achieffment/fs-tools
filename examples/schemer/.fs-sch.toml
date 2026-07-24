@@ -91,3 +91,13 @@ default_rule = { line = 1, mode = "folder", type = "contains", prefix = "[", suf
   mode = "folder"
   prefix = "# "
   suffix = " —"  # строка 1 == "# " + имя папки + " —" (заголовок "# Knowledges —")
+
+[[group]]
+name = "_Inf"  # заголовок _main.md — от имени РОДИТЕЛЬСКОЙ папки (level = 1), а не самой группы
+
+  [[group.file]]
+  name = "_main.md"
+  line = 1
+  mode = "folder"
+  level = 1
+  prefix = "# "  # строка 1 == "# " + имя родителя _Inf (напр. "# example.com")

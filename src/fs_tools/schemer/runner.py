@@ -62,7 +62,14 @@ def run(root: Path, *, config_path: Path | None = None) -> int:
         if config_path is not None and check_root == config_path.parent
         else None
     )
-    fssm = FsSchemer(config).check(check_root, skip_root_name=skip_root_name)
+    # `check()` может поднять SchemeConfigError уже во время обхода — правило
+    # `mode=folder` с `level`, уводящим выше корня проверки (это зависит от
+    # фактической глубины папки, статически в config.py не ловится) → код 1.
+    try:
+        fssm = FsSchemer(config).check(check_root, skip_root_name=skip_root_name)
+    except SchemeConfigError as exc:
+        sys.stderr.write(f"Ошибка: {exc}\n")
+        return 1
     print(format_report(check_root, fssm))
     lines = [format_violation(vio) for vio in fssm.violations]
     # Журнал — вторичный артефакт: проверка уже выполнена, поэтому сбой записи
