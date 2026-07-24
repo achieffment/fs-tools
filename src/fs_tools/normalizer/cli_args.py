@@ -10,9 +10,9 @@ import argparse
 from ..shared.cli import base_argv
 
 
-def add_normalizer_argument(pars: argparse.ArgumentParser) -> None:
-    """Добавить флаги режима нормализации в переданный pars."""
-    pars.add_argument(
+def add_normalizer_argument(parser: argparse.ArgumentParser) -> None:
+    """Добавить флаги режима нормализации в переданный parser."""
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Показать план нормализации без переименования объектов.",

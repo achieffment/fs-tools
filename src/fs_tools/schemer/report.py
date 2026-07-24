@@ -15,19 +15,19 @@ _KIND_TEXT = {
 }
 
 
-def format_violation(vio: Violation) -> str:
+def format_violation(violation: Violation) -> str:
     """Одна строка нарушения: тип, путь и (для контентных/технических) детали.
 
     `read_error` помечается префиксом `(ОШИБКА)` — симметрично `normalizer`/`syncher`,
     где та же пометка отделяет реальный сбой от штатного результата проверки.
     """
-    text = f"{_KIND_TEXT[vio.kind]}: {vio.path}"
-    if vio.kind == "missing_line":
-        text = f"{text} (ожидается строка с текстом «{vio.expected}»)"
-    elif vio.kind == "bad_header":
-        text = f"{text} (ожидается «{vio.expected}», факт «{vio.actual}»)"
-    elif vio.kind == "read_error":
-        text = f"(ОШИБКА) {text} ({vio.actual})"
+    text = f"{_KIND_TEXT[violation.kind]}: {violation.path}"
+    if violation.kind == "missing_line":
+        text = f"{text} (ожидается строка с текстом «{violation.expected}»)"
+    elif violation.kind == "bad_header":
+        text = f"{text} (ожидается «{violation.expected}», факт «{violation.actual}»)"
+    elif violation.kind == "read_error":
+        text = f"(ОШИБКА) {text} ({violation.actual})"
     return text
 
 

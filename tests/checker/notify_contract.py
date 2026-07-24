@@ -10,26 +10,26 @@ import pytest
 
 def assert_notify_contract(
     monkeypatch: pytest.MonkeyPatch,
-    mod: ModuleType,
+    module: ModuleType,
     *,
     url_key: str,
-    tok_key: str,
+    token_key: str,
     logger_name: str,
 ) -> None:
     """Проверить ключи окружения и делегирование в shared.notify."""
-    assert mod.URL_KEY == url_key
-    assert mod.TOK_KEY == tok_key
+    assert module.URL_KEY == url_key
+    assert module.TOKEN_KEY == token_key
 
     captured: dict[str, Any] = {}
 
-    def _fake_load(url_key: str, tok_key: str) -> tuple[str, str]:
+    def _fake_load(url_key: str, token_key: str) -> tuple[str, str]:
         captured["url_key"] = url_key
-        captured["tok_key"] = tok_key
-        return ("https://example.com/hook", "tok")
+        captured["token_key"] = token_key
+        return ("https://example.com/hook", "token")
 
-    monkeypatch.setattr(mod.shared_notify, "load_webhook_config", _fake_load)
-    assert mod.load_webhook_config() == ("https://example.com/hook", "tok")
-    assert captured == {"url_key": mod.URL_KEY, "tok_key": mod.TOK_KEY}
+    monkeypatch.setattr(module.shared_notify, "load_webhook_config", _fake_load)
+    assert module.load_webhook_config() == ("https://example.com/hook", "token")
+    assert captured == {"url_key": module.URL_KEY, "token_key": module.TOKEN_KEY}
 
     captured.clear()
 
@@ -37,25 +37,25 @@ def assert_notify_contract(
         text: str,
         *,
         url_key: str,
-        tok_key: str,
+        token_key: str,
         logger: logging.Logger,
         timeout: float,
     ) -> bool:
         captured.update(
             text=text,
             url_key=url_key,
-            tok_key=tok_key,
+            token_key=token_key,
             logger_name=logger.name,
             timeout=timeout,
         )
         return True
 
-    monkeypatch.setattr(mod.shared_notify, "send_webhook", _fake_send)
-    assert mod.send_webhook("есть ошибки") is True
+    monkeypatch.setattr(module.shared_notify, "send_webhook", _fake_send)
+    assert module.send_webhook("есть ошибки") is True
     assert captured == {
         "text": "есть ошибки",
-        "url_key": mod.URL_KEY,
-        "tok_key": mod.TOK_KEY,
+        "url_key": module.URL_KEY,
+        "token_key": module.TOKEN_KEY,
         "logger_name": logger_name,
-        "timeout": mod.TIMEOUT,
+        "timeout": module.TIMEOUT,
     }

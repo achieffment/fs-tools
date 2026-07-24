@@ -24,15 +24,15 @@ def write_fs_log(
     """Дописать в root/.fs-log.log запись прогона: дата, режим + список результатов.
 
     `result` принимает либо готовые строковые события, либо legacy-пары
-    переименований `(src, dst)`, которые переводятся в строку `src -> dst`.
+    переименований `(source, target)`, которые переводятся в строку `source -> target`.
     Пустой список фиксируется пометкой «(изменений нет)». Параметр `when` нужен для
     тестов; по умолчанию берётся текущее локальное время.
     """
     lines: list[str] = []
     for item in result:
         if isinstance(item, tuple):
-            src, dest = item
-            lines.append(f"{src.as_posix()} -> {dest.as_posix()}")
+            source, target = item
+            lines.append(f"{source.as_posix()} -> {target.as_posix()}")
         else:
             lines.append(item)
     return append_log(root, lines, "(изменений нет)", meta=(tool, mode), when=when)

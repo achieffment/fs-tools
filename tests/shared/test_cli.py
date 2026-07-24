@@ -10,24 +10,24 @@ from fs_tools.shared.cli import make_parser, resolve_config_file, resolve_run_ta
 
 def test_make_parser_defaults() -> None:
     """Проверяет сценарий: make parser defaults."""
-    pars = make_parser("desc")
-    args = pars.parse_args([])
+    parser = make_parser("desc")
+    args = parser.parse_args([])
     assert args.path is None
     assert args.config is None
 
 
 def test_make_parser_config_flag() -> None:
     """make_parser объявляет -c/--config для всех режимов."""
-    pars = make_parser("desc")
-    assert pars.parse_args(["-c", "/tmp/cfg.toml"]).config == "/tmp/cfg.toml"
-    assert pars.parse_args(["--config", "/tmp/cfg.toml"]).config == "/tmp/cfg.toml"
+    parser = make_parser("desc")
+    assert parser.parse_args(["-c", "/tmp/cfg.toml"]).config == "/tmp/cfg.toml"
+    assert parser.parse_args(["--config", "/tmp/cfg.toml"]).config == "/tmp/cfg.toml"
 
 
 def test_resolve_config_file_returns_resolved_path(tmp_path: Path) -> None:
     """Существующий файл конфига резолвится в абсолютный путь."""
-    cfg = tmp_path / "prod.toml"
-    cfg.write_text("x", encoding="utf-8")
-    assert resolve_config_file(str(cfg)) == cfg.resolve()
+    config_file = tmp_path / "prod.toml"
+    config_file.write_text("x", encoding="utf-8")
+    assert resolve_config_file(str(config_file)) == config_file.resolve()
 
 
 def test_resolve_config_file_missing_returns_none(
@@ -48,11 +48,11 @@ def test_resolve_config_file_directory_returns_none(
 
 def test_resolve_run_target_config_wins_over_path(tmp_path: Path) -> None:
     """--config задан: корень = каталог конфига, второй элемент — путь к файлу; path игнор."""
-    cfg = tmp_path / "sub" / "prod.toml"
-    cfg.parent.mkdir()
-    cfg.write_text("x", encoding="utf-8")
-    target = resolve_run_target(str(cfg), "/other/dir", header="h", prompt="p")
-    assert target == (cfg.parent.resolve(), cfg.resolve())
+    config_file = tmp_path / "sub" / "prod.toml"
+    config_file.parent.mkdir()
+    config_file.write_text("x", encoding="utf-8")
+    target = resolve_run_target(str(config_file), "/other/dir", header="h", prompt="p")
+    assert target == (config_file.parent.resolve(), config_file.resolve())
 
 
 def test_resolve_run_target_without_config_uses_path(tmp_path: Path) -> None:
@@ -71,11 +71,11 @@ def test_resolve_run_target_bad_config_returns_none(
 
 def test_make_parser_custom_prog_and_path_help() -> None:
     """Проверяет сценарий: make parser custom prog and path help."""
-    pars = make_parser(
+    parser = make_parser(
         "desc",
         prog="fs-syncher",
         path_help="Каталог для синхронизации. Если не задан — выбирается интерактивно.",
     )
-    assert pars.prog == "fs-syncher"
-    help_text = " ".join(pars.format_help().split())
+    assert parser.prog == "fs-syncher"
+    help_text = " ".join(parser.format_help().split())
     assert "Каталог для синхронизации. Если не задан — выбирается интерактивно." in help_text

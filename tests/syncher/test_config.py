@@ -28,8 +28,8 @@ def test_parse_minimal_sync(tmp_path: Path) -> None:
     """Проверяет сценарий: parse minimal sync."""
     config = parse_config(_toml(), tmp_path)
     assert isinstance(config, Config)
-    assert len(config.roll) == 1
-    profile = config.roll[0]
+    assert len(config.profiles) == 1
+    profile = config.profiles[0]
     assert profile.name == "main"
     assert profile.kind == "sync"
     assert profile.source_path == tmp_path.resolve()
@@ -45,10 +45,10 @@ def test_parse_minimal_sync(tmp_path: Path) -> None:
 
 def test_load_config_custom_named_file_sets_config_name(tmp_path: Path) -> None:
     """--config: load_config читает файл с произвольным именем и проставляет config_name."""
-    cfg = tmp_path / "prod.fs-syn.toml"
-    cfg.write_text(_toml(), encoding="utf-8")
-    config = load_config(tmp_path, config_path=cfg)
-    assert config.roll[0].config_name == "prod.fs-syn.toml"
+    config_file = tmp_path / "prod.fs-syncher.toml"
+    config_file.write_text(_toml(), encoding="utf-8")
+    config = load_config(tmp_path, config_path=config_file)
+    assert config.profiles[0].config_name == "prod.fs-syncher.toml"
 
 
 def test_backup_delete_default_false(tmp_path: Path) -> None:
@@ -60,7 +60,7 @@ def test_backup_delete_default_false(tmp_path: Path) -> None:
         "remote_root = \"/srv/bak\"\n"
     )
     config = parse_config(text, tmp_path)
-    profile = config.roll[0]
+    profile = config.profiles[0]
     assert profile.kind == "backup"
     assert profile.delete is False           # дефолт для backup
     assert profile.after_push == "nothing"
@@ -86,7 +86,7 @@ def test_defaults_section_applied_and_overridden(tmp_path: Path) -> None:
         "preserve_perms = true\n"
     )
     config = parse_config(text, tmp_path)
-    a, b = config.roll
+    a, b = config.profiles
     assert a.compress is True and a.delete_threshold == 50
     assert a.preserve_perms is False and a.chmod == "D755,F644"
     assert b.compress is True and b.delete_threshold == 5   # профиль перекрыл defaults
@@ -98,7 +98,7 @@ def test_local_root_relative_to_config(tmp_path: Path) -> None:
     (tmp_path / "data").mkdir()
     text = _toml().replace("local_root = \".\"", "local_root = \"data\"")
     config = parse_config(text, tmp_path)
-    assert config.roll[0].source_path == (tmp_path / "data").resolve()
+    assert config.profiles[0].source_path == (tmp_path / "data").resolve()
 
 
 def test_duplicate_name_rejected(tmp_path: Path) -> None:
@@ -156,7 +156,7 @@ def test_after_push_archive_maps_to_internal_backup(tmp_path: Path) -> None:
         "after_push = \"archive\"\n"
     )
     config = parse_config(text, tmp_path)
-    assert config.roll[0].after_push == "backup"
+    assert config.profiles[0].after_push == "backup"
 
 
 def test_archive_dir_maps_to_internal_backup_path(tmp_path: Path) -> None:
@@ -169,7 +169,7 @@ def test_archive_dir_maps_to_internal_backup_path(tmp_path: Path) -> None:
         "archive_dir = \"store\"\n"
     )
     config = parse_config(text, tmp_path)
-    assert config.roll[0].backup_path == (tmp_path / "store")
+    assert config.profiles[0].backup_path == (tmp_path / "store")
 
 
 def test_bad_type_rejected(tmp_path: Path) -> None:
@@ -189,7 +189,7 @@ def test_empty_chmod_rejected(tmp_path: Path) -> None:
 def test_preserve_perms_and_chmod_parsed(tmp_path: Path) -> None:
     """Проверяет сценарий: preserve perms and chmod parsed."""
     config = parse_config(_toml(extra="preserve_perms = false\nchmod = \"D755,F644\"\n"), tmp_path)
-    profile = config.roll[0]
+    profile = config.profiles[0]
     assert profile.preserve_perms is False
     assert profile.chmod == "D755,F644"
 
@@ -197,7 +197,7 @@ def test_preserve_perms_and_chmod_parsed(tmp_path: Path) -> None:
 def test_chmod_strips_whitespace(tmp_path: Path) -> None:
     """Проверяет сценарий: chmod strips whitespace."""
     config = parse_config(_toml(extra="chmod = \"  D755,F644  \"\n"), tmp_path)
-    assert config.roll[0].chmod == "D755,F644"
+    assert config.profiles[0].chmod == "D755,F644"
 
 
 def test_no_profiles_rejected(tmp_path: Path) -> None:
@@ -214,9 +214,9 @@ def test_load_config_missing_file(tmp_path: Path) -> None:
 
 def test_load_config_reads_file(tmp_path: Path) -> None:
     """Проверяет сценарий: load config reads file."""
-    (tmp_path / ".fs-syn.toml").write_text(_toml(), encoding="utf-8")
+    (tmp_path / ".fs-syncher.toml").write_text(_toml(), encoding="utf-8")
     config = load_config(tmp_path)
-    assert config.roll[0].name == "main"
+    assert config.profiles[0].name == "main"
 
 
 def test_invalid_toml_rejected(tmp_path: Path) -> None:

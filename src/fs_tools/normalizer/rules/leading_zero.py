@@ -14,23 +14,23 @@ class LeadingZeroRule(Rule):
     поэтому '5!'/'том 5,' дополняются нулём за один проход (см. build_normalizer).
     """
 
-    _SE = " _-"
+    _SEPARATORS = " _-"
 
     def apply(self, stem: str, is_dir: bool) -> str:
-        score: list[str] = []
+        parts: list[str] = []
         token = ""
-        for ch in stem:
-            if ch in self._SE:
-                score.append(self._pad(token))
-                score.append(ch)
+        for char in stem:
+            if char in self._SEPARATORS:
+                parts.append(self._pad_digit(token))
+                parts.append(char)
                 token = ""
             else:
-                token = token + ch
-        score.append(self._pad(token))
-        return "".join(score)
+                token = token + char
+        parts.append(self._pad_digit(token))
+        return "".join(parts)
 
     @staticmethod
-    def _pad(token: str) -> str:
+    def _pad_digit(token: str) -> str:
         if len(token) == 1 and token in "0123456789":
             return "0" + token
         return token

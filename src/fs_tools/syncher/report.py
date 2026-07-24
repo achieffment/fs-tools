@@ -15,7 +15,7 @@ class ProfileReport:
     sent: list[str] = field(default_factory=list)
     deleted: list[str] = field(default_factory=list)
     offload: list[str] = field(default_factory=list)
-    errlist: list[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
     blocked: bool = False
     dry_run: bool = False
 
@@ -23,10 +23,10 @@ class ProfileReport:
         """Маркированные строки операций для журнала .fs-log.log (только выполненное)."""
         if self.blocked:
             return []
-        ops = [f"+ {path}" for path in self.sent]
-        ops = ops + [f"- {path}" for path in self.deleted]
-        ops = ops + [f">> {path}" for path in self.offload]
-        return ops
+        operations = [f"+ {path}" for path in self.sent]
+        operations = operations + [f"- {path}" for path in self.deleted]
+        operations = operations + [f">> {path}" for path in self.offload]
+        return operations
 
 
 def format_header(root: Path, names: list[str], dry_run: bool) -> str:
@@ -48,7 +48,7 @@ def format_profile(report: ProfileReport) -> str:
         f"передано {len(report.sent)}",
         f"удалено {len(report.deleted)}",
         f"выгружено {len(report.offload)}",
-        f"ошибок {len(report.errlist)}",
+        f"ошибок {len(report.errors)}",
     ]
     return head + ", ".join(parts)
 
@@ -66,12 +66,12 @@ def format_report(root: Path, result: list[ProfileReport]) -> str:
     sent = sum(len(report.sent) for report in result)
     deleted = sum(len(report.deleted) for report in result)
     offload = sum(len(report.offload) for report in result)
-    errcnt = sum(len(report.errlist) for report in result)
+    error_count = sum(len(report.errors) for report in result)
     blocked = sum(1 for report in result if report.blocked)
 
     lines = [f"Статус: {status}"]
     lines.append(
         f"Сводка: профилей: {len(result)}; передано: {sent}; удалено: {deleted}; "
-        f"выгружено: {offload}; ошибок: {errcnt}; блокировок: {blocked}."
+        f"выгружено: {offload}; ошибок: {error_count}; блокировок: {blocked}."
     )
     return "\n".join(lines)

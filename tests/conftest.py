@@ -1,7 +1,7 @@
 """Общие для всех режимов фикстуры.
 
-Мод-специфичные фикстуры (фабрика нормализатора `nn`, запись `.fs-chk` `write_rule`)
-держатся в conftest.py соответствующих подпапок. При src-layout + editable пакет
+Мод-специфичные фикстуры (фабрика `name_normalizer`, запись `.fs-checker`
+`write_rule`) держатся в conftest.py соответствующих подпапок. При src-layout + editable пакет
 доступен по импорту напрямую — хак вставки корня в sys.path не нужен.
 """
 from collections.abc import Callable, Iterable

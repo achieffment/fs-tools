@@ -12,7 +12,7 @@ from .report import format_report
 from .rule import FsRuleError, load_fs_rule
 
 _DESCRIPTION = (
-    "Проверка наличия папок и файлов по правилам .fs-chk (рекурсивно). Без аргумента "
+    "Проверка наличия папок и файлов по правилам .fs-checker (рекурсивно). Без аргумента "
     "каталог выбирается интерактивно (диалог проводника на Windows и в WSL, диалог "
     "macOS, либо ввод пути в терминале на обычном Linux). Каталог можно задать "
     "аргументом — без диалога."
@@ -29,10 +29,10 @@ _MAIN_SPEC = ModeMainSpec(
 
 
 def run(root: Path, *, config_path: Path | None = None) -> int:
-    """0 — нарушений нет; 1 — нет/нечитаем .fs-chk; 2 — отсутствующие пути и/или ошибки чтения.
+    """0 — нарушений нет; 1 — нет/нечитаем .fs-checker; 2 — отсутствующие пути и/или ошибки чтения.
 
     `config_path` (из `--config`) задаёт файл правил с произвольным именем; иначе он
-    читается как `root/.fs-chk`. Единственная запись на диск — `.fs-log.log` (структура
+    читается как `root/.fs-checker`. Единственная запись на диск — `.fs-log.log` (структура
     проверяемого каталога не меняется). Веб-хук о нарушениях — fire-and-forget, на код
     возврата не влияет.
     """
@@ -41,22 +41,22 @@ def run(root: Path, *, config_path: Path | None = None) -> int:
     except FsRuleError as exc:
         sys.stderr.write(f"Ошибка: {exc}\n")
         return 1
-    fsch = FsChecker(fs_rule).check(root)
-    print(format_report(root, fsch))
+    checker = FsChecker(fs_rule).check(root)
+    print(format_report(root, checker))
     # Ошибки сканирования — приоритетнее в журнале (сбой обхода важнее для диагностики).
-    log_lines = [f"(ОШИБКА) {entry}" for entry in fsch.errlist] + fsch.missing
+    log_lines = [f"(ОШИБКА) {entry}" for entry in checker.errors] + checker.missing
     # Журнал — вторичный артефакт: проверка уже выполнена, поэтому сбой записи
     # не роняем трейсбеком, а лишь предупреждаем (на код возврата не влияет).
     try:
-        lpath = write_fs_log(root, log_lines, tool="checker", mode="production")
-        print(f"Журнал: {lpath}")
+        log_path = write_fs_log(root, log_lines, tool="checker", mode="production")
+        print(f"Журнал: {log_path}")
     except OSError as exc:
         sys.stderr.write(f"Не удалось записать журнал .fs-log.log: {exc}\n")
-    if fsch.missing or fsch.errlist:
+    if checker.missing or checker.errors:
         # Уведомление о невалидной структуре: текст лишь сигнализирует о проблеме,
         # детали — в .fs-log.log. Fire-and-forget, ошибки/таймаут не влияют на прогон.
         send_webhook("fs-checker - выполнен с ошибкой.")
-    return 2 if (fsch.missing or fsch.errlist) else 0
+    return 2 if (checker.missing or checker.errors) else 0
 
 
 def main(argv: list[str] | None = None) -> int:

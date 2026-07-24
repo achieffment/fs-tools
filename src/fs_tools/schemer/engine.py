@@ -9,7 +9,7 @@
 `equals`/`contains` по `type`) и
 F14 (не должна существовать пустой — рекурсивно, в т.ч. вложенные
 подпапки). Тематические узлы проверяются по F15 (файлы напрямую в узле запрещены;
-сам `.fs-sch.toml` под неё не попадает — он скрытый и отсеян общим фильтром). F15
+сам `.fs-schemer.toml` под неё не попадает — он скрытый и отсеян общим фильтром). F15
 выключается глобально `[defaults].check_loose_files = false` (`config.py`): тогда
 файлы вне групп игнорируются, проверяются только объявленные группы.
 `group.file`/`default_rule` применяются только к файлам, лежащим НЕПОСРЕДСТВЕННО в
@@ -74,9 +74,9 @@ def _visible_filenames(filenames: list[str]) -> list[str]:
     return sorted(name for name in filenames if not _is_hidden(name))
 
 
-def _has_any_visible_file(curr: Path) -> bool:
-    """Рекурсивно: есть ли под `curr` хотя бы один видимый файл (скрытые не обходим)."""
-    for _dirpath, dirnames, filenames in os.walk(curr, followlinks=False):
+def _has_any_visible_file(current: Path) -> bool:
+    """Рекурсивно: есть ли под `current` хотя бы один видимый файл (скрытые не обходим)."""
+    for _dirpath, dirnames, filenames in os.walk(current, followlinks=False):
         dirnames[:] = _visible_dirnames(dirnames)
         if _visible_filenames(filenames):
             return True
@@ -99,8 +99,8 @@ def _matches_extension_filter(name: str, rule: ContentRule) -> bool:
     return True
 
 
-def _folder_name_at_level(root: Path, curr: Path, rel: str, level: int) -> str:
-    """Имя папки-предка `curr` на `level` уровней вверх (`0` — сама `curr`).
+def _folder_name_at_level(root: Path, current: Path, rel: str, level: int) -> str:
+    """Имя папки-предка `current` на `level` уровней вверх (`0` — сама `current`).
 
     `level`, уводящий выше корня проверки `root`, — ошибка конфига
     (`SchemeConfigError`, код возврата 1): статически это не проверить (зависит от
@@ -108,13 +108,13 @@ def _folder_name_at_level(root: Path, curr: Path, rel: str, level: int) -> str:
     `level` за пределами дерева допускается вплоть до самого `root` (`level` равен
     глубине папки → имя корневой папки).
     """
-    depth = len(curr.relative_to(root).parts)
+    depth = len(current.relative_to(root).parts)
     if level > depth:
         raise SchemeConfigError(
             f"{rel}: mode=folder, level={level} уводит выше корня проверки "
             f"(глубина папки — {depth})"
         )
-    ancestor = curr if level == 0 else curr.parents[level - 1]
+    ancestor = current if level == 0 else current.parents[level - 1]
     return ancestor.name
 
 
@@ -176,29 +176,35 @@ class FsSchemer:
         `skip_root_name` — имя файла, лежащего НЕПОСРЕДСТВЕННО в `root`, которое надо
         игнорировать наравне со скрытыми: так исключается активный конфиг из `--config`
         с произвольным (видимым) именем, если он лежит в проверяемом корне — иначе он
-        сам дал бы `loose_file` (скрытый `.fs-sch.toml` отсеивается фильтром скрытых).
+        сам дал бы `loose_file` (скрытый `.fs-schemer.toml` отсеивается фильтром скрытых).
         """
         violations: set[Violation] = set()
         groups_checked = 0
         files_checked = 0
         for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
-            curr = Path(dirpath)
+            current = Path(dirpath)
             dirnames[:] = _visible_dirnames(dirnames)
             visible_files = _visible_filenames(filenames)
-            if skip_root_name is not None and curr == root:
+            if skip_root_name is not None and current == root:
                 visible_files = [name for name in visible_files if name != skip_root_name]
-            group = self._groups_by_name.get(curr.name)
+            group = self._groups_by_name.get(current.name)
             if group is not None:
                 groups_checked = groups_checked + 1
-                found = self._check_group(root, curr, group, visible_files, violations)
+                found = self._check_group(root, current, group, visible_files, violations)
                 files_checked = files_checked + found
                 if not group.strict:
                     dirnames[:] = []
             elif self._config.check_loose_files:
-                self._check_loose(root, curr, visible_files, violations)
+                self._check_loose(root, current, visible_files, violations)
         return SchemerResult(
             violations=sorted(
-                violations, key=lambda vio: (vio.path, vio.kind, vio.expected, vio.actual)
+                violations,
+                key=lambda violation: (
+                    violation.path,
+                    violation.kind,
+                    violation.expected,
+                    violation.actual,
+                ),
             ),
             groups_checked=groups_checked,
             files_checked=files_checked,
@@ -207,19 +213,19 @@ class FsSchemer:
     def _check_loose(
         self,
         root: Path,
-        curr: Path,
+        current: Path,
         visible_files: list[str],
         violations: set[Violation],
     ) -> None:
         """F15: файлы напрямую в тематическом узле запрещены."""
         for name in visible_files:
-            rel = (curr.relative_to(root) / name).as_posix()
+            rel = (current.relative_to(root) / name).as_posix()
             violations.add(Violation(path=rel, kind="loose_file"))
 
     def _check_group(
         self,
         root: Path,
-        curr: Path,
+        current: Path,
         group: Group,
         visible_files: list[str],
         violations: set[Violation],
@@ -229,12 +235,12 @@ class FsSchemer:
         Возвращает число выполненных content-проверок (не число уникальных файлов —
         см. докстринг модуля).
         """
-        rel_dir = curr.relative_to(root)
+        rel_dir = current.relative_to(root)
         by_name = set(visible_files)
         files_checked = 0
         entries_by_name: dict[str, list[GroupFile]] = {}
-        for gfile in group.files:
-            entries_by_name.setdefault(gfile.name, []).append(gfile)
+        for group_file in group.files:
+            entries_by_name.setdefault(group_file.name, []).append(group_file)
 
         for name, entries in entries_by_name.items():
             rel = (rel_dir / name).as_posix()
@@ -244,8 +250,8 @@ class FsSchemer:
                 continue
             for entry in entries:
                 files_checked = files_checked + 1
-                folder_name = _folder_name_at_level(root, curr, rel, entry.rule.level)
-                content = _check_content(curr / name, rel, entry.rule, folder_name)
+                folder_name = _folder_name_at_level(root, current, rel, entry.rule.level)
+                content = _check_content(current / name, rel, entry.rule, folder_name)
                 if content is not None:
                     violations.add(content)
 
@@ -258,12 +264,12 @@ class FsSchemer:
                     continue
                 files_checked = files_checked + 1
                 rel = (rel_dir / name).as_posix()
-                folder_name = _folder_name_at_level(root, curr, rel, rule.level)
-                content = _check_content(curr / name, rel, rule, folder_name)
+                folder_name = _folder_name_at_level(root, current, rel, rule.level)
+                content = _check_content(current / name, rel, rule, folder_name)
                 if content is not None:
                     violations.add(content)
 
-        if not _has_any_visible_file(curr):
+        if not _has_any_visible_file(current):
             violations.add(Violation(path=rel_dir.as_posix(), kind="empty_group"))
 
         return files_checked

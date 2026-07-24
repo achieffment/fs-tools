@@ -32,16 +32,16 @@ _LAZY = {
     "SpaceToDashRule": ".rules",
     "TrimEdgeRule": ".rules",
 }
-_RULE_EXPORTS = tuple(name for name, mod in _LAZY.items() if mod == ".rules")
+_RULE_EXPORTS = tuple(name for name, module in _LAZY.items() if module == ".rules")
 
 
 def __getattr__(name: str) -> Any:
     module = _LAZY.get(name)
     if module is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    obj = getattr(importlib.import_module(module, __name__), name)
-    globals()[name] = obj  # кэшируем — повторный доступ не идёт через __getattr__
-    return obj
+    value = getattr(importlib.import_module(module, __name__), name)
+    globals()[name] = value  # кэшируем — повторный доступ не идёт через __getattr__
+    return value
 
 
 __all__ = [

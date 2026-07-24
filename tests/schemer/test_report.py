@@ -12,24 +12,24 @@ def test_format_violation_missing_group_file() -> None:
 
 def test_format_violation_bad_header() -> None:
     """bad_header включает ожидание и факт."""
-    vio = Violation(
+    violation = Violation(
         path="T/_Knowledges/_main.md", kind="bad_header", expected="# Заметки", actual="# Х"
     )
-    text = format_violation(vio)
+    text = format_violation(violation)
     expected = "заголовок не совпадает: T/_Knowledges/_main.md (ожидается «# Заметки», факт «# Х»)"
     assert text == expected
 
 
 def test_format_violation_missing_line() -> None:
     """missing_line включает только ожидание."""
-    vio = Violation(path="a.md", kind="missing_line", expected="## Правила")
-    assert "ожидается строка с текстом «## Правила»" in format_violation(vio)
+    violation = Violation(path="a.md", kind="missing_line", expected="## Правила")
+    assert "ожидается строка с текстом «## Правила»" in format_violation(violation)
 
 
 def test_format_violation_read_error() -> None:
     """read_error помечается (ОШИБКА) и включает текст исключения."""
-    vio = Violation(path="a.md", kind="read_error", actual="[Errno 13] Permission denied")
-    text = format_violation(vio)
+    violation = Violation(path="a.md", kind="read_error", actual="[Errno 13] Permission denied")
+    text = format_violation(violation)
     expected = "(ОШИБКА) не удалось прочитать файл: a.md ([Errno 13] Permission denied)"
     assert text == expected
 

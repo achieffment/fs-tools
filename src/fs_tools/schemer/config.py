@@ -1,4 +1,4 @@
-"""Чтение и валидация .fs-sch.toml: декларативные группы и контент-правила.
+"""Чтение и валидация .fs-schemer.toml: декларативные группы и контент-правила.
 
 TOML разбирается стандартным `tomllib`. Модель — типизированные `dataclass`
 (`SchemeConfig`/`Group`/`GroupFile`/`ContentRule`); любое нарушение формата/валидации
@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-CONFIG_NAME = ".fs-sch.toml"
+CONFIG_NAME = ".fs-schemer.toml"
 
 _DEFAULT_EXCLUDE_PREFIX = "_"
 
@@ -21,7 +21,7 @@ _MATCH_TYPES = ("equals", "contains")
 
 
 class SchemeConfigError(Exception):
-    """Файл .fs-sch.toml отсутствует или не проходит валидацию (код возврата 1)."""
+    """Файл .fs-schemer.toml отсутствует или не проходит валидацию (код возврата 1)."""
 
 
 @dataclass(frozen=True)
@@ -111,12 +111,12 @@ class Group:
 
     def files_by_name(self, name: str) -> tuple[GroupFile, ...]:
         """Найти все записи `[[group.file]]` с данным именем (в порядке объявления)."""
-        return tuple(gfile for gfile in self.files if gfile.name == name)
+        return tuple(group_file for group_file in self.files if group_file.name == name)
 
 
 @dataclass(frozen=True)
 class SchemeConfig:
-    """Разобранный .fs-sch.toml: префикс служебных файлов и упорядоченные группы.
+    """Разобранный .fs-schemer.toml: префикс служебных файлов и упорядоченные группы.
 
     `apply_root` — сырое (неразрешённое) значение поля `[defaults].apply_root`:
     путь каталога, который реально обходится и проверяется, если он отличается от
@@ -177,45 +177,45 @@ def _build_extension_set(value: Any, where: str, field_name: str) -> frozenset[s
     return frozenset(result)
 
 
-def _build_content_rule(bare: dict[str, Any], where: str) -> ContentRule:
-    line = _as_int(bare.get("line"), where, "line")
+def _build_content_rule(entry: dict[str, Any], where: str) -> ContentRule:
+    line = _as_int(entry.get("line"), where, "line")
     if line < 1:
         raise SchemeConfigError(f"{where}: поле «line» должно быть ≥ 1")
 
     mode = "text"
-    if (val := bare.get("mode")) is not None:
+    if (val := entry.get("mode")) is not None:
         mode = _as_str(val, where, "mode")
         if mode not in _RULE_MODES:
             allowed = ", ".join(_RULE_MODES)
             raise SchemeConfigError(f"{where}: «mode» = «{mode}», допустимо: {allowed}")
 
     match_type = "equals"
-    if (val := bare.get("type")) is not None:
+    if (val := entry.get("type")) is not None:
         match_type = _as_str(val, where, "type")
         if match_type not in _MATCH_TYPES:
             allowed = ", ".join(_MATCH_TYPES)
             raise SchemeConfigError(f"{where}: «type» = «{match_type}», допустимо: {allowed}")
 
     prefix = ""
-    if (val := bare.get("prefix")) is not None:
+    if (val := entry.get("prefix")) is not None:
         prefix = _as_str(val, where, "prefix")
     suffix = ""
-    if (val := bare.get("suffix")) is not None:
+    if (val := entry.get("suffix")) is not None:
         suffix = _as_str(val, where, "suffix")
 
-    text_bare = bare.get("text")
+    text_value = entry.get("text")
     text: str | None = None
     if mode == "text":
-        if text_bare is None:
+        if text_value is None:
             raise SchemeConfigError(f"{where}: при «mode» = «text» обязателен «text»")
-        text = _as_str(text_bare, where, "text")
+        text = _as_str(text_value, where, "text")
         if not text:
             raise SchemeConfigError(f"{where}: поле «text» не может быть пустым")
-    elif text_bare is not None:
+    elif text_value is not None:
         raise SchemeConfigError(f"{where}: при «mode» = «folder» поле «text» недопустимо")
 
     level = 0
-    if (val := bare.get("level")) is not None:
+    if (val := entry.get("level")) is not None:
         if mode != "folder":
             raise SchemeConfigError(f"{where}: «level» осмыслен только при «mode» = «folder»")
         level = _as_int(val, where, "level")
@@ -223,10 +223,10 @@ def _build_content_rule(bare: dict[str, Any], where: str) -> ContentRule:
             raise SchemeConfigError(f"{where}: поле «level» должно быть ≥ 0")
 
     extensions: frozenset[str] | None = None
-    if (val := bare.get("extensions")) is not None:
+    if (val := entry.get("extensions")) is not None:
         extensions = _build_extension_set(val, where, "extensions")
     exclude_extensions: frozenset[str] | None = None
-    if (val := bare.get("exclude_extensions")) is not None:
+    if (val := entry.get("exclude_extensions")) is not None:
         exclude_extensions = _build_extension_set(val, where, "exclude_extensions")
     return ContentRule(
         line=line,
@@ -241,50 +241,50 @@ def _build_content_rule(bare: dict[str, Any], where: str) -> ContentRule:
     )
 
 
-def _build_group_file(bare: dict[str, Any], group_name: str) -> GroupFile:
+def _build_group_file(entry: dict[str, Any], group_name: str) -> GroupFile:
     where = f"группа «{group_name}»"
-    name = bare.get("name")
+    name = entry.get("name")
     if not isinstance(name, str) or not name.strip():
         raise SchemeConfigError(f"{where}: поле «name» отсутствует или пустое")
     optional = False
-    if (val := bare.get("optional")) is not None:
+    if (val := entry.get("optional")) is not None:
         optional = _as_bool(val, where, "optional")
-    rule = _build_content_rule(bare, f"{where}, файл «{name}»")
+    rule = _build_content_rule(entry, f"{where}, файл «{name}»")
     return GroupFile(name=name, optional=optional, rule=rule)
 
 
-def _build_group(bare: dict[str, Any]) -> Group:
-    name = bare.get("name")
+def _build_group(entry: dict[str, Any]) -> Group:
+    name = entry.get("name")
     if not isinstance(name, str) or not name.strip():
         raise SchemeConfigError("секция [[group]]: поле «name» отсутствует или пустое")
     if "/" in name:
         raise SchemeConfigError(f"группа «{name}»: «name» не может содержать «/»")
 
     strict = False
-    if (val := bare.get("strict")) is not None:
+    if (val := entry.get("strict")) is not None:
         strict = _as_bool(val, f"группа «{name}»", "strict")
 
     default_rule: ContentRule | None = None
-    if (val := bare.get("default_rule")) is not None:
+    if (val := entry.get("default_rule")) is not None:
         if not isinstance(val, dict):
             raise SchemeConfigError(f"группа «{name}»: «default_rule» должен быть таблицей")
         default_rule = _build_content_rule(val, f"группа «{name}», default_rule")
 
-    files_bare = bare.get("file", [])
+    file_entries = entry.get("file", [])
     where = f"группа «{name}»: секция [[group.file]] должна быть массивом таблиц"
-    if not isinstance(files_bare, list):
+    if not isinstance(file_entries, list):
         raise SchemeConfigError(where)
     files: list[GroupFile] = []
-    for file_bare in files_bare:
-        if not isinstance(file_bare, dict):
+    for file_entry in file_entries:
+        if not isinstance(file_entry, dict):
             raise SchemeConfigError(where)
-        files.append(_build_group_file(file_bare, name))
+        files.append(_build_group_file(file_entry, name))
 
     return Group(name=name, default_rule=default_rule, files=tuple(files), strict=strict)
 
 
 def parse_scheme_config(text: str) -> SchemeConfig:
-    """Разобрать содержимое .fs-sch.toml в модель групп (без чтения файла)."""
+    """Разобрать содержимое .fs-schemer.toml в модель групп (без чтения файла)."""
     try:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as exc:
@@ -307,15 +307,15 @@ def parse_scheme_config(text: str) -> SchemeConfig:
     if (val := defaults.get("check_loose_files")) is not None:
         check_loose_files = _as_bool(val, "[defaults]", "check_loose_files")
 
-    groups_bare = data.get("group", [])
-    if not isinstance(groups_bare, list):
+    group_entries = data.get("group", [])
+    if not isinstance(group_entries, list):
         raise SchemeConfigError("секция [[group]] должна быть массивом таблиц")
     groups: list[Group] = []
     seen: set[str] = set()
-    for group_bare in groups_bare:
-        if not isinstance(group_bare, dict):
+    for group_entry in group_entries:
+        if not isinstance(group_entry, dict):
             raise SchemeConfigError("секция [[group]] должна быть массивом таблиц")
-        group = _build_group(group_bare)
+        group = _build_group(group_entry)
         if group.name in seen:
             raise SchemeConfigError(f"имя группы «{group.name}» не уникально")
         seen.add(group.name)
@@ -333,7 +333,7 @@ def load_scheme_config(root: Path, *, config_path: Path | None = None) -> Scheme
     """Прочитать конфиг схемы и разобрать его. Нет файла → SchemeConfigError.
 
     `config_path` задан (пришёл из `--config`) → читается именно этот файл с
-    произвольным именем; иначе — `root/.fs-sch.toml` (текущее поведение).
+    произвольным именем; иначе — `root/.fs-schemer.toml` (текущее поведение).
     """
     path = config_path if config_path is not None else root / CONFIG_NAME
     if not path.is_file():

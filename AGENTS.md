@@ -50,7 +50,7 @@ Claude Code (`.claude/rules/*.md`, точка входа — [`CLAUDE.md`](CLAUD
 | [audit-governor.mdc](.cursor/rules/audit-governor.mdc)                     | [audit-governor.md](.claude/rules/audit-governor.md)                     | **Аудит:** единый контракт аудита правок и проекта                  |
 | [collaboration-boundaries.mdc](.cursor/rules/collaboration-boundaries.mdc) | [collaboration-boundaries.md](.claude/rules/collaboration-boundaries.md) | **Границы:** поведение агента и стиль коммуникации                  |
 | [comments-style.mdc](.cursor/rules/comments-style.mdc)                     | [comments-style.md](.claude/rules/comments-style.md)                     | **Комментарии:** стиль в коде, выравнивание docs/`*.toml`           |
-| [config-format.mdc](.cursor/rules/config-format.mdc)                       | [config-format.md](.claude/rules/config-format.md)                       | **Конфиг:** формат и валидация `.fs-syn.toml` (`syncher`)           |
+| [config-format.mdc](.cursor/rules/config-format.mdc)                       | [config-format.md](.claude/rules/config-format.md)                       | **Конфиг:** формат и валидация `.fs-syncher.toml` (`syncher`)       |
 | [cross-platform-safety.mdc](.cursor/rules/cross-platform-safety.mdc)       | [cross-platform-safety.md](.claude/rules/cross-platform-safety.md)       | **Платформы:** кроссплатформенность и безопасность ФС               |
 | [date-rule.mdc](.cursor/rules/date-rule.mdc)                               | [date-rule.md](.claude/rules/date-rule.md)                               | **DateRule:** осознанные допущения (`normalizer`)                   |
 | [docs-consistency.mdc](.cursor/rules/docs-consistency.mdc)                 | [docs-consistency.md](.claude/rules/docs-consistency.md)                 | **Синхронизация:** код ↔ правила ↔ AGENTS/CLAUDE ↔ README           |
@@ -59,14 +59,14 @@ Claude Code (`.claude/rules/*.md`, точка входа — [`CLAUDE.md`](CLAUD
 | [external-references.mdc](.cursor/rules/external-references.mdc)           | [external-references.md](.claude/rules/external-references.md)           | **Самодостаточность:** запрет ссылок на внешние проекты             |
 | [imports.mdc](.cursor/rules/imports.mdc)                                   | [imports.md](.claude/rules/imports.md)                                   | **Импорты:** порядок (PEP 8 / isort)                                |
 | [lazy-import-order.mdc](.cursor/rules/lazy-import-order.mdc)               | [lazy-import-order.md](.claude/rules/lazy-import-order.md)               | **Lazy-import:** порядок `importlib.import_module`-блоков           |
-| [naming-symmetry.mdc](.cursor/rules/naming-symmetry.mdc)                   | [naming-symmetry.md](.claude/rules/naming-symmetry.md)                   | **Именование:** словарь замен и симметрия имён                      |
+| [naming-symmetry.mdc](.cursor/rules/naming-symmetry.mdc)                   | [naming-symmetry.md](.claude/rules/naming-symmetry.md)                   | **Именование:** канон читаемости и симметрия режимов                |
 | [offload-safety.mdc](.cursor/rules/offload-safety.mdc)                     | [offload-safety.md](.claude/rules/offload-safety.md)                     | **Offload:** безопасность локального удаления (`syncher`)           |
-| [path-matching.mdc](.cursor/rules/path-matching.mdc)                       | [path-matching.md](.claude/rules/path-matching.md)                       | **Фильтр `.fs-nrm`:** gitignore-семантика (`normalizer`)            |
+| [path-matching.mdc](.cursor/rules/path-matching.mdc)                       | [path-matching.md](.claude/rules/path-matching.md)                       | **Фильтр `.fs-normalizer`:** gitignore-семантика (`normalizer`)     |
 | [readme-format.mdc](.cursor/rules/readme-format.mdc)                       | [readme-format.md](.claude/rules/readme-format.md)                       | **README:** формат вводной части (секция «Обзор»)                   |
 | [rsync-mapping.mdc](.cursor/rules/rsync-mapping.mdc)                       | [rsync-mapping.md](.claude/rules/rsync-mapping.md)                       | **rsync:** трансляция include/exclude в фильтры (`syncher`)         |
-| [rule-matching.mdc](.cursor/rules/rule-matching.mdc)                       | [rule-matching.md](.claude/rules/rule-matching.md)                       | **Семантика `.fs-chk`:** разворачивание и негативы (`checker`)      |
+| [rule-matching.mdc](.cursor/rules/rule-matching.mdc)                       | [rule-matching.md](.claude/rules/rule-matching.md)                       | **Семантика `.fs-checker`:** разворачивание и негативы (`checker`)  |
 | [rules-sync.mdc](.cursor/rules/rules-sync.mdc)                             | [rules-sync.md](.claude/rules/rules-sync.md)                             | **Синхронизация правил:** карта `.mdc` ↔ `.md`                      |
-| [scheme-format.mdc](.cursor/rules/scheme-format.mdc)                       | [scheme-format.md](.claude/rules/scheme-format.md)                       | **Схема:** формат `.fs-sch.toml` и модель движка `schemer`          |
+| [scheme-format.mdc](.cursor/rules/scheme-format.mdc)                       | [scheme-format.md](.claude/rules/scheme-format.md)                       | **Схема:** формат `.fs-schemer.toml` и модель движка `schemer`      |
 | [testing.mdc](.cursor/rules/testing.mdc)                                   | [testing.md](.claude/rules/testing.md)                                   | **Тесты:** режимов, обязательные проверки, демо-инварианты          |
 
 Перед правками в соответствующей области — прочитать релевантное правило.
@@ -92,7 +92,7 @@ Claude → Cursor — правка, начатая в любом из двух �
 2. **Design check** — SRP/DRY: нет ли уже похожей утилиты/правила, которое
    можно переиспользовать, вместо нового кода;
 3. **Minimal diff** — без drive-by рефакторинга вне задачи;
-4. **Match conventions** — симметрия имён ([`naming-symmetry.md`](.claude/rules/naming-symmetry.md)),
+4. **Match conventions** — именование по канону ([`naming-symmetry.md`](.claude/rules/naming-symmetry.md)),
    паттерн `engine.py`/`Fs*` у normalizer/checker/schemer;
 5. **Preserve contracts** — коды возврата `runner.main`, формат терминального
    отчёта (`Статус:`/`Сводка:`), текст веб-хука, формат `.fs-log.log`;
@@ -139,10 +139,10 @@ pip install -e ".[normalizer,checker,syncher,schemer,dev]"             # editabl
   `_build_parser()` (как в `syncher` и `normalizer`) и не выноси одноразовый
   `path_help` в отдельную константу.
 - **Нейминг диспетчера**: в `fs_tools/cli.py` для normalizer-блока держи
-  симметричную тройку `map_norm_argument` / `add_norm_argument` /
-  `norm_argv_from_namespace`.
+  симметричную тройку `normalizer_cli_args` / `add_normalizer_argument` /
+  `normalizer_argv_from_namespace`.
 - **Веб-хук**: окружение процесса важнее `.env`; URL обязан быть `https://`. Ключи:
-  `FSCHK_*` (проверка), `FSSYN_*` (синхронизация), `FSSCH_*` (проверка схемы).
+  `FSCHECKER_*` (проверка), `FSSYNCHER_*` (синхронизация), `FSSCHEMER_*` (проверка схемы).
 - **Синхронизация (`syncher`)**: однонаправленность ПК → сервер, коды возврата `0/1/2/3`
   (наихудший среди профилей) — delete-guard/offload-инварианты и артефакты, которые
   никогда не передаются, см. [`cross-platform-safety.md`](.claude/rules/cross-platform-safety.md)
@@ -162,10 +162,10 @@ pip install -e ".[normalizer,checker,syncher,schemer,dev]"             # editabl
 - **Консистентность**: изменение поведения синхронизирует код, тесты, примеры и
   документацию. Детали и осознанные допущения — в правилах проекта (`.claude/rules/`
   для Claude Code; `.cursor/rules/` для Cursor).
-- **Симметрия именования**: словарь замен и правило подбора симметричных локальных
-  имён зафиксированы в `.claude/rules/naming-symmetry.md` (Cursor:
-  `.cursor/rules/naming-symmetry.mdc`), включая исключения по stdlib-контрактам и
-  публичным API.
+- **Именование**: канон читаемых описательных имён (`snake_case`, без обрезки и без
+  искусственной ровности длин) и карта симметрии режимов зафиксированы в
+  `.claude/rules/naming-symmetry.md` (Cursor: `.cursor/rules/naming-symmetry.mdc`),
+  включая допустимые идиомы и контракты stdlib/протоколов.
 - **Запрет `AugAssign/Add`**: инкрементальное сложение не используем; вместо него
   пишем явную форму `name = name + value`. Контроль закреплён тестом
   `tests/shared/test_no_augassign.py`.
@@ -193,7 +193,7 @@ pip install -e ".[normalizer,checker,syncher,schemer,dev]"             # editabl
 `tests/normalizer/`, `tests/normalizer/rules/`, `tests/checker/`, `tests/syncher/`,
 `tests/schemer/` должны содержать `__init__.py`; новые тестовые подпапки создаются
 только с ним.
-Фикстуры: `make_tree` (общая) — `tests/conftest.py`; `nn` —
+Фикстуры: `make_tree` (общая) — `tests/conftest.py`; `name_normalizer` —
 `tests/normalizer/conftest.py`; `write_rule` — `tests/checker/conftest.py`;
 `make_tree(base, paths)` + `write_config` — `tests/syncher/conftest.py` (переопределяют
 общий `make_tree` под деревья источника/приёмника); `write_scheme_toml` —

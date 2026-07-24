@@ -151,16 +151,16 @@ def test_delete_plan_thresholds() -> None:
     """Проверяет сценарий: delete plan thresholds."""
     plan = DeletePlan(to_delete=["a", "b", "c"], remote_total=4)
     assert plan.count == 3
-    assert plan.pct() == pytest.approx(75.0)
+    assert plan.percent() == pytest.approx(75.0)
     assert plan.blocked(threshold=100, threshold_pct=25) is True    # по доле
     assert plan.blocked(threshold=2, threshold_pct=100) is True     # по количеству
     assert plan.blocked(threshold=100, threshold_pct=100) is False
 
 
 def test_delete_plan_zero_remote_no_pct() -> None:
-    """Проверяет сценарий: delete plan zero remote no pct."""
+    """Проверяет сценарий: delete plan zero remote no percent."""
     plan = DeletePlan(to_delete=[], remote_total=0)
-    assert plan.pct() == 0.0
+    assert plan.percent() == 0.0
     assert plan.blocked(threshold=100, threshold_pct=25) is False
 
 
@@ -200,18 +200,18 @@ def test_delete_preflight_uses_mock(monkeypatch: pytest.MonkeyPatch, tmp_path: P
 @requires_rsync
 def test_real_sync_transfers_and_idempotent(tmp_path: Path) -> None:
     """Проверяет сценарий: real sync transfers and idempotent."""
-    src = tmp_path / "src"
-    dst = tmp_path / "dst"
-    (src / "sub").mkdir(parents=True)
-    dst.mkdir()
-    (src / "a.txt").write_text("a", encoding="utf-8")
-    (src / "sub" / "b.txt").write_text("b", encoding="utf-8")
-    profile = _profile(src, target_path=str(dst), delete=True)
+    source = tmp_path / "src"
+    target = tmp_path / "dst"
+    (source / "sub").mkdir(parents=True)
+    target.mkdir()
+    (source / "a.txt").write_text("a", encoding="utf-8")
+    (source / "sub" / "b.txt").write_text("b", encoding="utf-8")
+    profile = _profile(source, target_path=str(target), delete=True)
 
     first = rsync_mod.run_rsync(build_command(profile, dry_run=False, delete=True))
     assert first.ok
     assert sorted(first.sent) == ["a.txt", "sub/b.txt"]
-    assert (dst / "a.txt").is_file()
+    assert (target / "a.txt").is_file()
 
     again = rsync_mod.run_rsync(build_command(profile, dry_run=False, delete=True))
     assert not again.sent and not again.deleted    # идемпотентность
@@ -220,112 +220,112 @@ def test_real_sync_transfers_and_idempotent(tmp_path: Path) -> None:
 @requires_rsync
 def test_real_delete_mirrors(tmp_path: Path) -> None:
     """Проверяет сценарий: real delete mirrors."""
-    src = tmp_path / "src"
-    dst = tmp_path / "dst"
-    src.mkdir()
-    dst.mkdir()
-    (src / "a.txt").write_text("a", encoding="utf-8")
-    profile = _profile(src, target_path=str(dst), delete=True)
+    source = tmp_path / "src"
+    target = tmp_path / "dst"
+    source.mkdir()
+    target.mkdir()
+    (source / "a.txt").write_text("a", encoding="utf-8")
+    profile = _profile(source, target_path=str(target), delete=True)
     rsync_mod.run_rsync(build_command(profile, dry_run=False, delete=True))
-    (src / "a.txt").unlink()
+    (source / "a.txt").unlink()
     out = rsync_mod.run_rsync(build_command(profile, dry_run=False, delete=True))
     assert out.deleted == ["a.txt"]
-    assert not (dst / "a.txt").exists()
+    assert not (target / "a.txt").exists()
 
 
 @requires_rsync
 def test_real_artifacts_excluded(tmp_path: Path) -> None:
     """Проверяет сценарий: real artifacts excluded."""
-    src = tmp_path / "src"
-    dst = tmp_path / "dst"
-    src.mkdir()
-    dst.mkdir()
-    (src / "a.txt").write_text("a", encoding="utf-8")
-    (src / ".fs-syn.toml").write_text("x", encoding="utf-8")
-    (src / ".fs-log.log").write_text("x", encoding="utf-8")
-    (src / ".env").write_text("secret", encoding="utf-8")
-    profile = _profile(src, target_path=str(dst), delete=True)
+    source = tmp_path / "src"
+    target = tmp_path / "dst"
+    source.mkdir()
+    target.mkdir()
+    (source / "a.txt").write_text("a", encoding="utf-8")
+    (source / ".fs-syncher.toml").write_text("x", encoding="utf-8")
+    (source / ".fs-log.log").write_text("x", encoding="utf-8")
+    (source / ".env").write_text("secret", encoding="utf-8")
+    profile = _profile(source, target_path=str(target), delete=True)
     rsync_mod.run_rsync(build_command(profile, dry_run=False, delete=True))
-    assert (dst / "a.txt").exists()
-    assert not (dst / ".fs-syn.toml").exists()
-    assert not (dst / ".fs-log.log").exists()
-    assert not (dst / ".env").exists()
+    assert (target / "a.txt").exists()
+    assert not (target / ".fs-syncher.toml").exists()
+    assert not (target / ".fs-log.log").exists()
+    assert not (target / ".env").exists()
 
 
 @requires_rsync
 def test_real_source_files_respects_filters(tmp_path: Path) -> None:
     """Проверяет сценарий: real source files respects filters."""
-    src = tmp_path / "src"
-    (src / "sub").mkdir(parents=True)
-    (src / "a.txt").write_text("a", encoding="utf-8")
-    (src / "sub" / "b.bin").write_text("b", encoding="utf-8")
-    (src / "skip.tmp").write_text("t", encoding="utf-8")
-    (src / ".fs-syn.toml").write_text("x", encoding="utf-8")   # артефакт исключается
-    profile = _profile(src, target_path=str(tmp_path / "dst"), exclude=["*.tmp"])
+    source = tmp_path / "src"
+    (source / "sub").mkdir(parents=True)
+    (source / "a.txt").write_text("a", encoding="utf-8")
+    (source / "sub" / "b.bin").write_text("b", encoding="utf-8")
+    (source / "skip.tmp").write_text("t", encoding="utf-8")
+    (source / ".fs-syncher.toml").write_text("x", encoding="utf-8")   # артефакт исключается
+    profile = _profile(source, target_path=str(tmp_path / "dst"), exclude=["*.tmp"])
     assert source_files(profile) == ["a.txt", "sub/b.bin"]
 
 
 @requires_rsync
 def test_real_sync_applies_chmod(tmp_path: Path) -> None:
     """Проверяет сценарий: real sync applies chmod."""
-    src = tmp_path / "src"
-    dst = tmp_path / "dst"
-    src.mkdir()
-    dst.mkdir()
-    (src / "a.txt").write_text("a", encoding="utf-8")
-    src.chmod(0o777)
-    (src / "a.txt").chmod(0o777)
-    profile = _profile(src, target_path=str(dst), chmod="D755,F644")
+    source = tmp_path / "src"
+    target = tmp_path / "dst"
+    source.mkdir()
+    target.mkdir()
+    (source / "a.txt").write_text("a", encoding="utf-8")
+    source.chmod(0o777)
+    (source / "a.txt").chmod(0o777)
+    profile = _profile(source, target_path=str(target), chmod="D755,F644")
 
     out = rsync_mod.run_rsync(build_command(profile, dry_run=False, delete=False))
     assert out.ok
-    assert (dst.stat().st_mode & 0o777) == 0o755
-    assert (dst / "a.txt").stat().st_mode & 0o777 == 0o644
+    assert (target.stat().st_mode & 0o777) == 0o755
+    assert (target / "a.txt").stat().st_mode & 0o777 == 0o644
 
-    dst.chmod(0o777)
-    (dst / "a.txt").chmod(0o777)
+    target.chmod(0o777)
+    (target / "a.txt").chmod(0o777)
     again = rsync_mod.run_rsync(build_command(profile, dry_run=False, delete=False))
     assert again.ok
-    assert (dst / "a.txt").stat().st_mode & 0o777 == 0o644
+    assert (target / "a.txt").stat().st_mode & 0o777 == 0o644
 
 
 @requires_rsync
 def test_real_sync_no_perms_with_chmod_skips_unchanged_mode(tmp_path: Path) -> None:
     """Проверяет сценарий: real sync no perms with chmod skips unchanged mode."""
-    src = tmp_path / "src"
-    dst = tmp_path / "dst"
-    src.mkdir()
-    dst.mkdir()
-    (src / "a.txt").write_text("a", encoding="utf-8")
-    src.chmod(0o777)
-    (src / "a.txt").chmod(0o777)
+    source = tmp_path / "src"
+    target = tmp_path / "dst"
+    source.mkdir()
+    target.mkdir()
+    (source / "a.txt").write_text("a", encoding="utf-8")
+    source.chmod(0o777)
+    (source / "a.txt").chmod(0o777)
     profile = _profile(
-        src,
-        target_path=str(dst),
+        source,
+        target_path=str(target),
         preserve_perms=False,
         chmod="D755,F644",
     )
 
     first = rsync_mod.run_rsync(build_command(profile, dry_run=False, delete=False))
     assert first.ok
-    assert (dst / "a.txt").stat().st_mode & 0o777 == 0o644
+    assert (target / "a.txt").stat().st_mode & 0o777 == 0o644
 
-    (dst / "a.txt").chmod(0o777)
+    (target / "a.txt").chmod(0o777)
     again = rsync_mod.run_rsync(build_command(profile, dry_run=False, delete=False))
     assert again.ok
-    assert (dst / "a.txt").stat().st_mode & 0o777 == 0o777
+    assert (target / "a.txt").stat().st_mode & 0o777 == 0o777
 
 
 @requires_rsync
 def test_real_remote_object_count(tmp_path: Path) -> None:
     """Проверяет сценарий: real remote object count."""
-    src = tmp_path / "src"
-    dst = tmp_path / "dst"
-    src.mkdir()
-    dst.mkdir()
-    (dst / "x.txt").write_text("x", encoding="utf-8")
-    (dst / "sub").mkdir()
-    (dst / "sub" / "y.txt").write_text("y", encoding="utf-8")
-    profile = _profile(src, target_path=str(dst))
+    source = tmp_path / "src"
+    target = tmp_path / "dst"
+    source.mkdir()
+    target.mkdir()
+    (target / "x.txt").write_text("x", encoding="utf-8")
+    (target / "sub").mkdir()
+    (target / "sub" / "y.txt").write_text("y", encoding="utf-8")
+    profile = _profile(source, target_path=str(target))
     # считаются объекты приёмника (файлы и каталоги), не источника
     assert rsync_mod.remote_object_count(profile) == 3

@@ -21,25 +21,25 @@ class NameNormalizer:
 
     # Расширение — последний сегмент из букв/цифр (1-8), не состоящий целиком из цифр.
     # Это защищает даты с точками (20.05.2020) от ложного разбиения на «расширение».
-    _EXT_RE = re.compile(r"\.([A-Za-z0-9]{1,8})$")
+    _EXTENSION_RE = re.compile(r"\.([A-Za-z0-9]{1,8})$")
 
     def __init__(self, rules: list[Rule]):
         self.rules = rules
 
     @classmethod
-    def _split_ext(cls, name: str) -> tuple[str, str]:
+    def _split_extension(cls, name: str) -> tuple[str, str]:
         """Отделить файловое расширение, если хвост похож на неполностью-числовой ext."""
-        m = cls._EXT_RE.search(name)
-        if m and not m.group(1).isdigit():
-            return name[: m.start()], name[m.start():]
+        match = cls._EXTENSION_RE.search(name)
+        if match and not match.group(1).isdigit():
+            return name[: match.start()], name[match.start():]
         return name, ""
 
     def normalize(self, name: str, is_dir: bool) -> str:
         """Нормализовать имя объекта, сохранив расширение файла без изменений."""
         if is_dir:
-            stem, ext = name, ""
+            stem, extension = name, ""
         else:
-            stem, ext = self._split_ext(name)
+            stem, extension = self._split_extension(name)
         new_stem = stem
         for rule in self.rules:
             new_stem = rule.apply(new_stem, is_dir)
@@ -49,7 +49,7 @@ class NameNormalizer:
         new_stem = enforce_safe_component(new_stem)
         if not new_stem:
             return name  # защита от пустого имени (например, имя из одних emoji)
-        return new_stem + ext
+        return new_stem + extension
 
 
 def build_normalizer() -> NameNormalizer:

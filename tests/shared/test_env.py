@@ -40,33 +40,33 @@ def test_env_path_falls_back_to_cwd(monkeypatch: pytest.MonkeyPatch, tmp_path: P
 
 def test_load_env_populates_environ(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Проверяет сценарий: load env populates environ."""
-    (tmp_path / ".env").write_text("FSCHK_TEST_KEY=from-file\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("FSCHECKER_TEST_KEY=from-file\n", encoding="utf-8")
     monkeypatch.setenv("FS_TOOLS_HOME", str(tmp_path))
-    monkeypatch.delenv("FSCHK_TEST_KEY", raising=False)
+    monkeypatch.delenv("FSCHECKER_TEST_KEY", raising=False)
     env.load_env()
-    assert os.environ.get("FSCHK_TEST_KEY") == "from-file"
+    assert os.environ.get("FSCHECKER_TEST_KEY") == "from-file"
 
 
 def test_load_env_process_overrides_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     # override=False: значение из окружения процесса важнее значения из .env.
     """Проверяет сценарий: load env process overrides file."""
-    (tmp_path / ".env").write_text("FSCHK_TEST_KEY=from-file\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("FSCHECKER_TEST_KEY=from-file\n", encoding="utf-8")
     monkeypatch.setenv("FS_TOOLS_HOME", str(tmp_path))
-    monkeypatch.setenv("FSCHK_TEST_KEY", "from-process")
+    monkeypatch.setenv("FSCHECKER_TEST_KEY", "from-process")
     env.load_env()
-    assert os.environ.get("FSCHK_TEST_KEY") == "from-process"
+    assert os.environ.get("FSCHECKER_TEST_KEY") == "from-process"
 
 
 def test_load_env_is_idempotent(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     # Повторный вызов — no-op: ручную правку окружения load_env не перетирает.
     """Проверяет сценарий: load env is idempotent."""
-    (tmp_path / ".env").write_text("FSCHK_TEST_KEY=from-file\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("FSCHECKER_TEST_KEY=from-file\n", encoding="utf-8")
     monkeypatch.setenv("FS_TOOLS_HOME", str(tmp_path))
-    monkeypatch.delenv("FSCHK_TEST_KEY", raising=False)
+    monkeypatch.delenv("FSCHECKER_TEST_KEY", raising=False)
     env.load_env()
-    os.environ["FSCHK_TEST_KEY"] = "manual"
+    os.environ["FSCHECKER_TEST_KEY"] = "manual"
     env.load_env()
-    assert os.environ.get("FSCHK_TEST_KEY") == "manual"
+    assert os.environ.get("FSCHECKER_TEST_KEY") == "manual"
 
 
 def test_load_env_without_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -77,12 +77,12 @@ def test_load_env_without_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
 
 def test_load_env_without_dotenv(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Проверяет сценарий: load env without dotenv."""
-    (tmp_path / ".env").write_text("FSCHK_TEST_KEY=from-file\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("FSCHECKER_TEST_KEY=from-file\n", encoding="utf-8")
     monkeypatch.setenv("FS_TOOLS_HOME", str(tmp_path))
-    monkeypatch.delenv("FSCHK_TEST_KEY", raising=False)
+    monkeypatch.delenv("FSCHECKER_TEST_KEY", raising=False)
     monkeypatch.setitem(sys.modules, "dotenv", None)
     env.load_env()  # без python-dotenv .env игнорируется
-    assert os.environ.get("FSCHK_TEST_KEY") is None
+    assert os.environ.get("FSCHECKER_TEST_KEY") is None
 
 
 @pytest.mark.skipif(os.name != "posix", reason="права .env упрочняются только на POSIX")

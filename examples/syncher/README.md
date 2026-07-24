@@ -9,7 +9,7 @@
 ## Состав
 
     examples/syncher/
-    ├── .fs-syn.toml              профили [[sync]] «site» и [[backup]] «vault»
+    ├── .fs-syncher.toml              профили [[sync]] «site» и [[backup]] «vault»
     ├── source/                    источник профиля «site»
     │   ├── projects/alpha/        идентичен server/ → не передаётся (checksum)
     │   │   ├── main.py
@@ -52,9 +52,9 @@ bin/sync.bat examples/syncher --dry-run        # Windows (через WSL/cwrsync
 Такой запуск использует единый Linux-стек `rsync`/`ssh` и избегает смешивания
 Windows OpenSSH и chocolatey/cwrsync runtime. При синхронизации с Windows-диска на
 Linux-сервер см. troubleshooting «права 777» в корневом `README.md`
-(`chmod = "D755,F644"` в `.fs-syn.toml`).
+(`chmod = "D755,F644"` в `.fs-syncher.toml`).
 
-## Что демонстрирует `.fs-syn.toml`
+## Что демонстрирует `.fs-syncher.toml`
 
 - **`[defaults]`** — общие пороги delete-guard для всех профилей;
 - **`[[sync]]` «site»** — зеркалирование с `delete = true` (удаления, в т.ч. целых

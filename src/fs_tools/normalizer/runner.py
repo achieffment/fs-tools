@@ -25,23 +25,23 @@ _PROMPT = "Укажите каталог для нормализации."
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    pars = make_parser(
+    parser = make_parser(
         _DESCRIPTION,
         prog="fs-normalizer",
         path_help="Каталог для нормализации. Если не задан — выбирается интерактивно.",
     )
-    add_normalizer_argument(pars)
-    return pars
+    add_normalizer_argument(parser)
+    return parser
 
 
 def run(root: Path, *, dry_run: bool = False, config_path: Path | None = None) -> int:
     """Нормализует содержимое каталога. 0 — без реальных ошибок (безопасные конфликты
-    входят сюда); 1 — режим недоступен (нет `Unidecode`) либо `.fs-nrm` есть, но не
+    входят сюда); 1 — режим недоступен (нет `Unidecode`) либо `.fs-normalizer` есть, но не
     удалось прочитать (фильтр не отключаем молча — прогон останавливается); 2 — часть
     os.rename упала с OSError.
 
-    `config_path` (из `--config`) задаёт фильтр `.fs-nrm` с произвольным именем; иначе
-    он читается как `root/.fs-nrm`.
+    `config_path` (из `--config`) задаёт фильтр `.fs-normalizer` с произвольным именем; иначе
+    он читается как `root/.fs-normalizer`.
     """
     try:
         ignore_mod = importlib.import_module(".ignore", __package__)
@@ -59,23 +59,23 @@ def run(root: Path, *, dry_run: bool = False, config_path: Path | None = None) -
     except FsIgnoreError as exc:
         sys.stderr.write(f"Ошибка: {exc}\n")
         return 1
-    fsnm = FsNormalizer(build_normalizer(), fs_ignore)
-    renamed, skipped = fsnm.apply(root, dry_run=dry_run, config_path=config_path)
-    print(format_report(root, fsnm, renamed, skipped, dry_run=dry_run))
+    normalizer = FsNormalizer(build_normalizer(), fs_ignore)
+    renamed, skipped = normalizer.apply(root, dry_run=dry_run, config_path=config_path)
+    print(format_report(root, normalizer, renamed, skipped, dry_run=dry_run))
     mode = "dry-run" if dry_run else "production"
     # Журнал — вторичный артефакт: план/переименования уже вычислены, поэтому сбой
     # записи не роняем трейсбеком, а лишь предупреждаем. На код возврата это не влияет.
     try:
-        lpath = write_fs_log(root, fsnm.actions, tool="normalizer", mode=mode)
-        print(f"Журнал: {lpath}")
+        log_path = write_fs_log(root, normalizer.actions, tool="normalizer", mode=mode)
+        print(f"Журнал: {log_path}")
     except OSError as exc:
         sys.stderr.write(f"Не удалось записать журнал .fs-log.log: {exc}\n")
-    return 2 if fsnm.errlist else 0
+    return 2 if normalizer.errors else 0
 
 
 def main(argv: list[str] | None = None) -> int:
     """0 — прогон без реальных ошибок; 1 — каталог не выбран/не найден/не каталог
-    (либо режим недоступен без `Unidecode`, либо `.fs-nrm` не удалось прочитать);
+    (либо режим недоступен без `Unidecode`, либо `.fs-normalizer` не удалось прочитать);
     2 — часть os.rename упала с OSError.
     """
     args = _build_parser().parse_args(argv)

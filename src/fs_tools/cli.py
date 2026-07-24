@@ -17,54 +17,56 @@ from .shared.cli import add_config_argument, add_path_argument, base_argv
 def main(argv: list[str] | None = None) -> int:
     """Разобрать `fs-tools` CLI и вызвать runner выбранного режима."""
     # Normalizer-флаги объявляются через общий модуль, чтобы не дублировать контракт CLI.
-    map_norm_argument = importlib.import_module(".normalizer.cli_args", __package__)
-    add_norm_argument = map_norm_argument.add_normalizer_argument
-    norm_argv_from_namespace = map_norm_argument.normalizer_argv_from_namespace
+    normalizer_cli_args = importlib.import_module(".normalizer.cli_args", __package__)
+    add_normalizer_argument = normalizer_cli_args.add_normalizer_argument
+    normalizer_argv_from_namespace = normalizer_cli_args.normalizer_argv_from_namespace
 
     # Sync-флаги объявляются через общий модуль, чтобы не дублировать контракт CLI.
-    map_sych_argument = importlib.import_module(".syncher.cli_args", __package__)
-    add_sync_argument = map_sych_argument.add_sync_argument
-    sync_argv_from_namespace = map_sych_argument.sync_argv_from_namespace
+    syncher_cli_args = importlib.import_module(".syncher.cli_args", __package__)
+    add_syncher_argument = syncher_cli_args.add_syncher_argument
+    syncher_argv_from_namespace = syncher_cli_args.syncher_argv_from_namespace
 
-    pars = argparse.ArgumentParser(
+    parser = argparse.ArgumentParser(
         prog="fs-tools",
         description=(
             "Кросс-платформенные операции с файловой системой: нормализация имён "
             "(normalize), проверка наличия путей по правилам (check), односторонняя "
             "синхронизация каталога с сервером через rsync (sync) и проверка "
-            "структуры/контента базы знаний по .fs-sch.toml (scheme)."
+            "структуры/контента базы знаний по .fs-schemer.toml (scheme)."
         ),
     )
-    sub = pars.add_subparsers(
+    subparsers = parser.add_subparsers(
         dest="mode", required=True, metavar="<normalize|check|sync|scheme>"
     )
 
-    p_fsnm = sub.add_parser("normalize", help="нормализовать имена файлов и папок")
-    add_path_argument(p_fsnm)
-    add_config_argument(p_fsnm)
-    add_norm_argument(p_fsnm)
+    parser_normalize = subparsers.add_parser("normalize", help="нормализовать имена файлов и папок")
+    add_path_argument(parser_normalize)
+    add_config_argument(parser_normalize)
+    add_normalizer_argument(parser_normalize)
 
-    p_fsch = sub.add_parser("check", help="проверить наличие путей по .fs-chk")
-    add_path_argument(p_fsch)
-    add_config_argument(p_fsch)
+    parser_check = subparsers.add_parser("check", help="проверить наличие путей по .fs-checker")
+    add_path_argument(parser_check)
+    add_config_argument(parser_check)
 
-    p_fssy = sub.add_parser("sync", help="синхронизировать каталог с сервером (rsync)")
-    add_path_argument(p_fssy)
-    add_config_argument(p_fssy)
-    add_sync_argument(p_fssy)
+    parser_sync = subparsers.add_parser("sync", help="синхронизировать каталог с сервером (rsync)")
+    add_path_argument(parser_sync)
+    add_config_argument(parser_sync)
+    add_syncher_argument(parser_sync)
 
-    p_fssm = sub.add_parser("scheme", help="проверить структуру/контент по .fs-sch.toml")
-    add_path_argument(p_fssm)
-    add_config_argument(p_fssm)
+    parser_scheme = subparsers.add_parser(
+        "scheme", help="проверить структуру/контент по .fs-schemer.toml"
+    )
+    add_path_argument(parser_scheme)
+    add_config_argument(parser_scheme)
 
     # Ленивый импорт режима: тянем только то, что нужно выбранной подкоманде.
-    args = pars.parse_args(argv)
+    args = parser.parse_args(argv)
     if args.mode == "normalize":
         run_mode = cast(
             Callable[[list[str] | None], int],
             importlib.import_module(".normalizer.runner", __package__).main,
         )
-        return run_mode(norm_argv_from_namespace(args))
+        return run_mode(normalizer_argv_from_namespace(args))
     if args.mode == "check":
         run_mode = cast(
             Callable[[list[str] | None], int],
@@ -76,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
             Callable[[list[str] | None], int],
             importlib.import_module(".syncher.runner", __package__).main,
         )
-        return run_mode(sync_argv_from_namespace(args))
+        return run_mode(syncher_argv_from_namespace(args))
     if args.mode == "scheme":
         run_mode = cast(
             Callable[[list[str] | None], int],

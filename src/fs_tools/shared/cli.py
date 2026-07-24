@@ -38,46 +38,46 @@ def make_parser(
     path_help: str = _PATH_HELP,
 ) -> argparse.ArgumentParser:
     """Парсер с опциональным `path`, флагом `--config` и настраиваемым `prog`/подсказкой."""
-    pars = argparse.ArgumentParser(prog=prog, description=description)
-    add_path_argument(pars, path_help)
-    add_config_argument(pars)
-    return pars
+    parser = argparse.ArgumentParser(prog=prog, description=description)
+    add_path_argument(parser, path_help)
+    add_config_argument(parser)
+    return parser
 
 
-def add_path_argument(pars: argparse.ArgumentParser, help_text: str = _PATH_HELP) -> None:
+def add_path_argument(parser: argparse.ArgumentParser, help_text: str = _PATH_HELP) -> None:
     """Добавляет опциональный позиционный `path` (общий и для подпарсеров диспетчера).
 
     `help_text` переопределяется режимами с отличающейся подсказкой для пользователя
     (например, чтобы явно указать интерактивный выбор каталога).
     """
-    pars.add_argument("path", nargs="?", help=help_text)
+    parser.add_argument("path", nargs="?", help=help_text)
 
 
-def add_config_argument(pars: argparse.ArgumentParser, help_text: str = _CONFIG_HELP) -> None:
+def add_config_argument(parser: argparse.ArgumentParser, help_text: str = _CONFIG_HELP) -> None:
     """Добавляет опциональный `-c/--config` (общий и для подпарсеров диспетчера).
 
     Путь к файлу конфигурации с произвольным именем: несколько конфигов можно держать в
     одной папке под разными именами. Задан — корень запуска берётся из его каталога, и
     позиционный `path` больше не нужен (а если задан — игнорируется, `--config` важнее).
     """
-    pars.add_argument("-c", "--config", metavar="CONFIG", help=help_text)
+    parser.add_argument("-c", "--config", metavar="CONFIG", help=help_text)
 
 
-def resolve_root(targ: str | None) -> Path | None:
+def resolve_root(target: str | None) -> Path | None:
     """Приводит выбранный путь к существующему каталогу-корню.
 
     Инкапсулирует `expanduser`, `resolve(strict=True)`, `is_dir()` и печать ошибок в
     `stderr`. Возвращает `Path` либо `None` (тогда вызывающий завершает с кодом 1):
     путь пуст / не найден / не каталог.
     """
-    if not targ:
+    if not target:
         sys.stderr.write("Каталог не выбран.\n")
         return None
-    root = Path(targ).expanduser()
+    root = Path(target).expanduser()
     try:
         root = root.resolve(strict=True)
     except OSError:
-        sys.stderr.write(f"Ошибка: каталог не найден: {targ}\n")
+        sys.stderr.write(f"Ошибка: каталог не найден: {target}\n")
         return None
     if not root.is_dir():
         sys.stderr.write(f"Ошибка: каталог не является каталогом: {root}\n")
@@ -92,8 +92,8 @@ def choose_root(
     prompt: str,
 ) -> Path | None:
     """Вернуть валидный корень: аргумент-каталог или интерактивный выбор."""
-    targ = path if path else pick_directory(header, prompt)
-    return resolve_root(targ)
+    target = path if path else pick_directory(header, prompt)
+    return resolve_root(target)
 
 
 def resolve_config_file(config: str) -> Path | None:
@@ -103,16 +103,16 @@ def resolve_config_file(config: str) -> Path | None:
     `stderr`. Возвращает `Path` файла либо `None` (тогда вызывающий завершает с кодом 1):
     путь не найден / не является файлом.
     """
-    cfgp = Path(config).expanduser()
+    config_file = Path(config).expanduser()
     try:
-        cfgp = cfgp.resolve(strict=True)
+        config_file = config_file.resolve(strict=True)
     except OSError:
         sys.stderr.write(f"Ошибка: файл конфига не найден: {config}\n")
         return None
-    if not cfgp.is_file():
-        sys.stderr.write(f"Ошибка: путь к конфигу не является файлом: {cfgp}\n")
+    if not config_file.is_file():
+        sys.stderr.write(f"Ошибка: путь к конфигу не является файлом: {config_file}\n")
         return None
-    return cfgp
+    return config_file
 
 
 def resolve_run_target(
@@ -131,10 +131,10 @@ def resolve_run_target(
     по умолчанию). `None` вместо кортежа — сигнал завершить с кодом 1.
     """
     if config:
-        cfgp = resolve_config_file(config)
-        if cfgp is None:
+        config_file = resolve_config_file(config)
+        if config_file is None:
             return None
-        return cfgp.parent, cfgp
+        return config_file.parent, config_file
     root = choose_root(path, header=header, prompt=prompt)
     if root is None:
         return None
@@ -189,6 +189,6 @@ def run_mode_main(
     run: ModeRun,
 ) -> int:
     """Общий шаблон main(): парсинг path/`--config`, выбор корня и запуск режима."""
-    pars = make_parser(spec.description, prog=spec.prog, path_help=spec.path_help)
-    args = pars.parse_args(argv)
+    parser = make_parser(spec.description, prog=spec.prog, path_help=spec.path_help)
+    args = parser.parse_args(argv)
     return dispatch_run(args, run=run, header=spec.header, prompt=spec.prompt)

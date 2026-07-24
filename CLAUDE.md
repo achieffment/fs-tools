@@ -48,7 +48,7 @@ src/fs_tools/
 - [`.claude/rules/audit-governor.md`](.claude/rules/audit-governor.md) — единый контракт аудита правок и всего проекта; практический запуск — skill [`audit-governor`](.claude/skills/audit-governor/SKILL.md);
 - [`.claude/rules/collaboration-boundaries.md`](.claude/rules/collaboration-boundaries.md) — границы работы агента и стиль коммуникации с пользователем;
 - [`.claude/rules/comments-style.md`](.claude/rules/comments-style.md) — стиль комментариев в коде и выравнивание inline-комментариев в документации;
-- [`.claude/rules/config-format.md`](.claude/rules/config-format.md) — формат и валидация `.fs-syn.toml` (`syncher`);
+- [`.claude/rules/config-format.md`](.claude/rules/config-format.md) — формат и валидация `.fs-syncher.toml` (`syncher`);
 - [`.claude/rules/cross-platform-safety.md`](.claude/rules/cross-platform-safety.md) — кроссплатформенность и безопасность файловых операций (Windows/WSL/macOS/Linux);
 - [`.claude/rules/date-rule.md`](.claude/rules/date-rule.md) — осознанные допущения `DateRule` (`normalizer`);
 - [`.claude/rules/docs-consistency.md`](.claude/rules/docs-consistency.md) — консистентность кода, тестов, examples и документации; роли артефактов;
@@ -57,14 +57,14 @@ src/fs_tools/
 - [`.claude/rules/external-references.md`](.claude/rules/external-references.md) — запрет ссылок на внешние проекты-источники переиспользования (self-containment);
 - [`.claude/rules/imports.md`](.claude/rules/imports.md) — порядок импортов (PEP 8 / isort);
 - [`.claude/rules/lazy-import-order.md`](.claude/rules/lazy-import-order.md) — порядок последовательных блоков `importlib.import_module`;
-- [`.claude/rules/naming-symmetry.md`](.claude/rules/naming-symmetry.md) — словарь замен и симметрия локальных имён переменных;
+- [`.claude/rules/naming-symmetry.md`](.claude/rules/naming-symmetry.md) — канон читаемости имён и симметрия режимов;
 - [`.claude/rules/offload-safety.md`](.claude/rules/offload-safety.md) — безопасность offload, профиль `[[backup]]` (`syncher`);
-- [`.claude/rules/path-matching.md`](.claude/rules/path-matching.md) — фильтр `.fs-nrm`, gitignore-семантика (`normalizer`);
+- [`.claude/rules/path-matching.md`](.claude/rules/path-matching.md) — фильтр `.fs-normalizer`, gitignore-семантика (`normalizer`);
 - [`.claude/rules/readme-format.md`](.claude/rules/readme-format.md) — формат вводной части `README.md` (секция «Обзор»);
 - [`.claude/rules/rsync-mapping.md`](.claude/rules/rsync-mapping.md) — трансляция include/exclude в фильтры rsync (`syncher`);
-- [`.claude/rules/rule-matching.md`](.claude/rules/rule-matching.md) — семантика `.fs-chk`, разворачивание и негативы (`checker`);
+- [`.claude/rules/rule-matching.md`](.claude/rules/rule-matching.md) — семантика `.fs-checker`, разворачивание и негативы (`checker`);
 - [`.claude/rules/rules-sync.md`](.claude/rules/rules-sync.md) — двусторонняя синхронизация правил Cursor (`.mdc`) и Claude (`.md`);
-- [`.claude/rules/scheme-format.md`](.claude/rules/scheme-format.md) — формат `.fs-sch.toml` и модель движка `schemer`;
+- [`.claude/rules/scheme-format.md`](.claude/rules/scheme-format.md) — формат `.fs-schemer.toml` и модель движка `schemer`;
 - [`.claude/rules/testing.md`](.claude/rules/testing.md) — тесты режимов, обязательные проверки, демо-инварианты.
 
 Список — в алфавитном порядке файлов, синхронно с картой в
@@ -92,7 +92,7 @@ Cursor-эквиваленты — в `.cursor/skills/`.
 2. **Design check** — SRP/DRY: нет ли уже похожей утилиты/правила, которое
    можно переиспользовать, вместо нового кода;
 3. **Minimal diff** — без drive-by рефакторинга вне задачи;
-4. **Match conventions** — симметрия имён ([`naming-symmetry.md`](.claude/rules/naming-symmetry.md)),
+4. **Match conventions** — именование по канону ([`naming-symmetry.md`](.claude/rules/naming-symmetry.md)),
    паттерн `engine.py`/`Fs*` у normalizer/checker/schemer;
 5. **Preserve contracts** — коды возврата `runner.main`, формат терминального
    отчёта (`Статус:`/`Сводка:`), текст веб-хука, формат `.fs-log.log`;
@@ -139,10 +139,10 @@ pip install -e ".[normalizer,checker,syncher,schemer,dev]"             # editabl
   `_build_parser()` (как в `syncher` и `normalizer`) и не выноси одноразовый
   `path_help` в отдельную константу.
 - **Нейминг диспетчера**: в `fs_tools/cli.py` для normalizer-блока держи
-  симметричную тройку `map_norm_argument` / `add_norm_argument` /
-  `norm_argv_from_namespace`.
+  симметричную тройку `normalizer_cli_args` / `add_normalizer_argument` /
+  `normalizer_argv_from_namespace`.
 - **Веб-хук**: окружение процесса важнее `.env`; URL обязан быть `https://`. Ключи:
-  `FSCHK_*` (проверка), `FSSYN_*` (синхронизация), `FSSCH_*` (проверка схемы).
+  `FSCHECKER_*` (проверка), `FSSYNCHER_*` (синхронизация), `FSSCHEMER_*` (проверка схемы).
 - **Синхронизация (`syncher`)**: однонаправленность ПК → сервер, коды возврата `0/1/2/3`
   (наихудший среди профилей) — delete-guard/offload-инварианты и артефакты, которые
   никогда не передаются, см. [`cross-platform-safety.md`](.claude/rules/cross-platform-safety.md)
@@ -162,10 +162,10 @@ pip install -e ".[normalizer,checker,syncher,schemer,dev]"             # editabl
 - **Консистентность**: изменение поведения синхронизирует код, тесты, примеры и
   документацию. Детали и осознанные допущения — в правилах проекта (`.claude/rules/`
   для Claude Code; `.cursor/rules/` для Cursor).
-- **Симметрия именования**: словарь замен и правило подбора симметричных локальных
-  имён зафиксированы в `.claude/rules/naming-symmetry.md` (Cursor:
-  `.cursor/rules/naming-symmetry.mdc`), включая исключения по stdlib-контрактам и
-  публичным API.
+- **Именование**: канон читаемых описательных имён (`snake_case`, без обрезки и без
+  искусственной ровности длин) и карта симметрии режимов зафиксированы в
+  `.claude/rules/naming-symmetry.md` (Cursor: `.cursor/rules/naming-symmetry.mdc`),
+  включая допустимые идиомы и контракты stdlib/протоколов.
 - **Запрет `AugAssign/Add`**: инкрементальное сложение не используем; вместо него
   пишем явную форму `name = name + value`. Контроль закреплён тестом
   `tests/shared/test_no_augassign.py`.
@@ -193,7 +193,7 @@ pip install -e ".[normalizer,checker,syncher,schemer,dev]"             # editabl
 `tests/normalizer/`, `tests/normalizer/rules/`, `tests/checker/`, `tests/syncher/`,
 `tests/schemer/` должны содержать `__init__.py`; новые тестовые подпапки создаются
 только с ним.
-Фикстуры: `make_tree` (общая) — `tests/conftest.py`; `nn` —
+Фикстуры: `make_tree` (общая) — `tests/conftest.py`; `name_normalizer` —
 `tests/normalizer/conftest.py`; `write_rule` — `tests/checker/conftest.py`;
 `make_tree(base, paths)` + `write_config` — `tests/syncher/conftest.py` (переопределяют
 общий `make_tree` под деревья источника/приёмника); `write_scheme_toml` —

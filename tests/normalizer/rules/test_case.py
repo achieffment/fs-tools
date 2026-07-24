@@ -25,6 +25,6 @@ def test_case_rule():
         ("README.TXT", "README.TXT"),
     ],
 )
-def test_readme_preserved(nn, name, expected):
+def test_readme_preserved(name_normalizer, name, expected):
     """Проверяет сценарий: readme preserved."""
-    assert nn.normalize(name, is_dir=False) == expected
+    assert name_normalizer.normalize(name, is_dir=False) == expected

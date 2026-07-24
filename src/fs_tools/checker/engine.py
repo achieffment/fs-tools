@@ -10,7 +10,7 @@ scandir-обходом (`_expand_anchors_recursive`, не разыменовыв
 якоре. Если префикс не дал якорей (литерал отсутствует, `*`/`**` ничего не
 нашли) — это не нарушение. Но если `**`-обход не смог просканировать каталог
 (`OSError`: нет прав, гонка удаления) — это техническая ошибка, а не «нет
-совпадений»: фиксируется отдельно в `CheckResult.errlist`, не смешивается с
+совпадений»: фиксируется отдельно в `CheckResult.errors`, не смешивается с
 `missing` и не проглатывается молча.
 
 Негативы (`!`) применяются единым ordered pathspec-каналом к относительным путям
@@ -32,30 +32,30 @@ from .rule import FsRule, Rule
 class CheckResult:
     """Итог проверки: отсортированные отсутствующие пути, ошибки чтения и счётчики.
 
-    `errlist` — каталоги, которые не удалось просканировать (`OSError`: нет прав,
+    `errors` — каталоги, которые не удалось просканировать (`OSError`: нет прав,
     гонка удаления и т.п.) при разворачивании префиксов с `**`. Такой сбой —
     техническая ошибка, а не «якорь не найден» (последнее — штатный, не-нарушающий
-    случай по документированной семантике `.fs-chk`), поэтому не смешивается с
+    случай по документированной семантике `.fs-checker`), поэтому не смешивается с
     `missing` и не проглатывается молча.
     """
 
     missing: list[str]
     rules_checked: int
     anchors_found: int
-    errlist: list[str]
+    errors: list[str]
 
 
 @dataclass
 class _ScanState:
     """Мутируемое состояние одного прогона `check()`: кэш якорей + сырые ошибки сканирования.
 
-    `errlist` хранит пары (абсолютный путь, текст исключения) — релятивизация к `root`
+    `errors` хранит пары (абсолютный путь, текст исключения) — релятивизация к `root`
     откладывается до `check()`, чтобы не тащить `root` через весь рекурсивный обход
     только ради форматирования сообщения об ошибке (лишний параметр в горячем пути).
     """
 
     cache: dict[tuple[str, ...], tuple[Path, ...]]
-    errlist: set[tuple[Path, str]]
+    errors: set[tuple[Path, str]]
 
 
 def _is_hidden(rel: Path) -> bool:
@@ -64,7 +64,7 @@ def _is_hidden(rel: Path) -> bool:
 
 
 class FsChecker:
-    """Проверка структуры по правилам `.fs-chk` (read-only)."""
+    """Проверка структуры по правилам `.fs-checker` (read-only)."""
 
     def __init__(self, fs_rule: FsRule):
         self._rules = fs_rule.rules
@@ -73,19 +73,19 @@ class FsChecker:
     def check(self, root: Path) -> CheckResult:
         """Разворачивает все правила от `root`, собирает отсутствующие пути (дедуп+сорт)."""
         missing: set[str] = set()
-        state = _ScanState(cache={}, errlist=set())
+        state = _ScanState(cache={}, errors=set())
         anchors = 0
         groups = self._group_rules_by_anchors()
         for anchor_key, rules in groups.items():
             anchors = anchors + self._check_group(root, anchor_key, rules, missing, state)
-        errlist = sorted(
-            f"{path.relative_to(root).as_posix()}: {msg}" for path, msg in state.errlist
+        errors = sorted(
+            f"{path.relative_to(root).as_posix()}: {message}" for path, message in state.errors
         )
         return CheckResult(
             missing=sorted(missing),
             rules_checked=len(self._rules),
             anchors_found=anchors,
-            errlist=errlist,
+            errors=errors,
         )
 
     def _group_rules_by_anchors(self) -> dict[tuple[str, ...], tuple[Rule, ...]]:
@@ -112,71 +112,71 @@ class FsChecker:
             return cached
         # Пустой префикс (правило из одного сегмента) => единственный якорь — сам root.
         # root.glob(".") НЕДОПУСТИМ (ValueError на Python 3.13+/3.14), поэтому особый случай.
-        anchrs: Iterable[Path]
+        anchors: Iterable[Path]
         if not anchor_key:
-            anchrs = [root]
+            anchors = [root]
         elif "**" in anchor_key and anchor_key.count("**") == 1:
-            anchrs = self._expand_anchors_recursive(root, anchor_key, state.errlist)
+            anchors = self._expand_anchors_recursive(root, anchor_key, state.errors)
         else:
-            anchrs = root.glob("/".join(anchor_key))
-        expnd = tuple(anchrs)
-        state.cache[anchor_key] = expnd
-        return expnd
+            anchors = root.glob("/".join(anchor_key))
+        expanded = tuple(anchors)
+        state.cache[anchor_key] = expanded
+        return expanded
 
     def _expand_anchors_recursive(
         self,
         root: Path,
         anchor_key: tuple[str, ...],
-        errlist: set[tuple[Path, str]],
+        errors: set[tuple[Path, str]],
     ) -> tuple[Path, ...]:
         """Разворачивает префикс с `**` через scandir (быстрее на больших деревьях)."""
         found: list[Path] = []
-        self._walk_recursive(root, anchor_key, 0, found, errlist)
+        self._walk_recursive(root, anchor_key, 0, found, errors)
         return tuple(found)
 
     def _walk_recursive(
         self,
-        curr: Path,
+        current: Path,
         anchor_key: tuple[str, ...],
-        ix: int,
+        index: int,
         found: list[Path],
-        errlist: set[tuple[Path, str]],
+        errors: set[tuple[Path, str]],
     ) -> None:
         """Рекурсивно сопоставляет сегменты anchors с каталогами на диске."""
-        if ix >= len(anchor_key):
-            found.append(curr)
+        if index >= len(anchor_key):
+            found.append(current)
             return
-        seg = anchor_key[ix]
-        if seg == "**":
-            self._walk_recursive(curr, anchor_key, ix + 1, found, errlist)
-            for child in self._iter_child_dirs(curr, errlist):
-                self._walk_recursive(child, anchor_key, ix, found, errlist)
+        segment = anchor_key[index]
+        if segment == "**":
+            self._walk_recursive(current, anchor_key, index + 1, found, errors)
+            for child in self._iter_child_dirs(current, errors):
+                self._walk_recursive(child, anchor_key, index, found, errors)
             return
-        for child in self._iter_child_dirs(curr, errlist):
-            if fnmatch.fnmatch(child.name, seg):
-                self._walk_recursive(child, anchor_key, ix + 1, found, errlist)
+        for child in self._iter_child_dirs(current, errors):
+            if fnmatch.fnmatch(child.name, segment):
+                self._walk_recursive(child, anchor_key, index + 1, found, errors)
 
-    def _iter_child_dirs(self, curr: Path, errlist: set[tuple[Path, str]]) -> tuple[Path, ...]:
+    def _iter_child_dirs(self, current: Path, errors: set[tuple[Path, str]]) -> tuple[Path, ...]:
         """Дочерние каталоги (без скрытых, без разыменования symlink).
 
         `OSError` (нет прав, гонка удаления) — не «нет совпадений», а сбой сканирования:
-        фиксируется в `errlist` (абсолютный путь + текст исключения), а не проглатывается
+        фиксируется в `errors` (абсолютный путь + текст исключения), а не проглатывается
         вместе со штатным пустым случаем.
         """
-        dirs: list[Path] = []
+        directories: list[Path] = []
         try:
-            with os.scandir(curr) as ents:
-                for ent in ents:
-                    name = ent.name
+            with os.scandir(current) as entries:
+                for entry in entries:
+                    name = entry.name
                     if name.startswith("."):
                         continue
-                    if not ent.is_dir(follow_symlinks=False):
+                    if not entry.is_dir(follow_symlinks=False):
                         continue
-                    dirs.append(Path(ent.path))
+                    directories.append(Path(entry.path))
         except OSError as exc:
-            errlist.add((curr, str(exc)))
+            errors.add((current, str(exc)))
             return ()
-        return tuple(dirs)
+        return tuple(directories)
 
     def _check_group(
         self,
@@ -187,12 +187,12 @@ class FsChecker:
         state: _ScanState,
     ) -> int:
         """Проверяет группу правил с одинаковым префиксом. Возвращает число якорей-кандидатов."""
-        anchrs = self._expand_anchors(root, anchor_key, state)
-        anccnt = 0
-        for adir in anchrs:
-            if not adir.is_dir():
+        anchors = self._expand_anchors(root, anchor_key, state)
+        anchor_count = 0
+        for anchor_dir in anchors:
+            if not anchor_dir.is_dir():
                 continue
-            rel = adir.relative_to(root)
+            rel = anchor_dir.relative_to(root)
             if rel.parts and _is_hidden(rel):
                 continue
             if self._negation.is_pruned_path(rel, is_dir=True):
@@ -203,9 +203,9 @@ class FsChecker:
                     continue
                 if self._negation.is_pruned_path(target_rel, is_dir=True):
                     continue
-                anccnt = anccnt + 1
-                target = adir / rule.require
-                result = target.is_dir() if rule.dirflag else target.exists()
+                anchor_count = anchor_count + 1
+                target = anchor_dir / rule.require
+                result = target.is_dir() if rule.require_dir else target.exists()
                 if not result:
                     missing.add(target_rel.as_posix())
-        return anccnt
+        return anchor_count

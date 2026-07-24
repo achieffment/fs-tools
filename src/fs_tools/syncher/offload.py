@@ -22,15 +22,15 @@ from .rsync import RsyncOutcome, build_command, run_rsync, source_dirs, source_f
 class OffloadResult:
     """Итог offload-профиля: переданное, выгруженное (удалено/архивировано) и ошибки."""
 
-    rc: int
+    returncode: int
     sent: list[str] = field(default_factory=list)
     offload: list[str] = field(default_factory=list)
-    errlist: list[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
         """True, когда профиль завершился без ошибок передачи и offload."""
-        return self.rc == 0 and not self.errlist
+        return self.returncode == 0 and not self.errors
 
 
 def verify_pending(profile: Profile) -> set[str]:
@@ -55,22 +55,22 @@ def _anchor_includes(include: list[str]) -> list[str]:
     """Якорные include-паттерны каталогов (универсально, без привязки к именам)."""
     anchors: list[str] = []
     seen: set[str] = set()
-    for pat in include:
-        curr = pat.strip()
-        if not curr:
+    for pattern in include:
+        current = pattern.strip()
+        if not current:
             continue
         anchor: str | None = None
-        if curr.endswith("/**/"):
-            anchor = curr[:-4] + "/"
-        elif curr.endswith("/"):
-            anchor = curr
+        if current.endswith("/**/"):
+            anchor = current[:-4] + "/"
+        elif current.endswith("/"):
+            anchor = current
         if anchor is None:
             continue
-        bare = anchor.rstrip("/")
-        tail = bare.rsplit("/", 1)[-1]
+        trimmed = anchor.rstrip("/")
+        tail = trimmed.rsplit("/", 1)[-1]
         if tail in {"*", "**"}:
             continue
-        if any(ch in tail for ch in "*?[]"):
+        if any(char in tail for char in "*?[]"):
             continue
         if anchor not in seen:
             seen.add(anchor)
@@ -87,21 +87,21 @@ def _matches_anchor(rel: str, anchor: str) -> bool:
     anchor_parts = tuple(part for part in clean.split("/") if part)
 
     @lru_cache(maxsize=None)
-    def match(ix: int, jx: int) -> bool:
-        if jx == len(anchor_parts):
-            return ix == len(rel_parts)
-        part = anchor_parts[jx]
+    def match(index: int, anchor_index: int) -> bool:
+        if anchor_index == len(anchor_parts):
+            return index == len(rel_parts)
+        part = anchor_parts[anchor_index]
         if part == "**":
-            if match(ix, jx + 1):
+            if match(index, anchor_index + 1):
                 return True
-            if ix < len(rel_parts) and match(ix + 1, jx):
+            if index < len(rel_parts) and match(index + 1, anchor_index):
                 return True
             return False
-        if ix >= len(rel_parts):
+        if index >= len(rel_parts):
             return False
-        if not fnmatch.fnmatchcase(rel_parts[ix], part):
+        if not fnmatch.fnmatchcase(rel_parts[index], part):
             return False
-        return match(ix + 1, jx + 1)
+        return match(index + 1, anchor_index + 1)
 
     return match(0, 0)
 
@@ -135,17 +135,17 @@ def _protected_dirs(profile: Profile) -> set[Path]:
 
 def _prune_empty_dirs(root: Path, start: Path, *, protected: set[Path]) -> None:
     """Удалить опустевшие каталоги вверх до root, кроме защищённых каталогов."""
-    curr = start
-    while curr != root and curr.is_dir():
-        if curr in protected:
+    current = start
+    while current != root and current.is_dir():
+        if current in protected:
             return
         try:
-            next(curr.iterdir())
+            next(current.iterdir())
             return
         except StopIteration:
-            parent = curr.parent
-            curr.rmdir()
-            curr = parent
+            parent = current.parent
+            current.rmdir()
+            current = parent
 
 
 def apply_after_push(
@@ -154,30 +154,30 @@ def apply_after_push(
 ) -> tuple[list[str], list[str]]:
     """Применить after_push к подтверждённым файлам. Возвращает (выгружено, ошибки)."""
     offload: list[str] = []
-    errlist: list[str] = []
+    errors: list[str] = []
     if profile.after_push == "nothing" or not confirm:
-        return offload, errlist
+        return offload, errors
 
     root = profile.source_path
     backup_path = profile.backup_path or _default_backup_dir(profile)
     protected = _protected_dirs(profile)
     for rel in confirm:
-        src = root / rel
-        if not src.exists():
+        source = root / rel
+        if not source.exists():
             continue
         try:
             if profile.after_push == "delete":
-                src.unlink()
-                _prune_empty_dirs(root, src.parent, protected=protected)
+                source.unlink()
+                _prune_empty_dirs(root, source.parent, protected=protected)
             elif profile.after_push == "backup":
-                dst = backup_path / rel
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                src.replace(dst)
-                _prune_empty_dirs(root, src.parent, protected=protected)
+                target = backup_path / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                source.replace(target)
+                _prune_empty_dirs(root, source.parent, protected=protected)
             offload.append(rel)
         except OSError as exc:
-            errlist.append(f"{rel}: {exc}")
-    return offload, errlist
+            errors.append(f"{rel}: {exc}")
+    return offload, errors
 
 
 def run_offload(profile: Profile, *, dry_run: bool) -> OffloadResult:
@@ -188,19 +188,19 @@ def run_offload(profile: Profile, *, dry_run: bool) -> OffloadResult:
     push: RsyncOutcome = run_rsync(
         build_command(profile, dry_run=dry_run, delete=profile.delete)
     )
-    rc = 0 if push.ok else 2
-    result = OffloadResult(rc=rc, sent=push.sent)
+    returncode = 0 if push.ok else 2
+    result = OffloadResult(returncode=returncode, sent=push.sent)
     if dry_run or not push.ok:
         if not push.ok and push.stderr:
-            result.errlist.append(push.stderr.strip())
+            result.errors.append(push.stderr.strip())
         return result
 
     scope = source_files(profile)
     pending = verify_pending(profile) if profile.verify else set()
     confirm = [rel for rel in scope if rel not in pending]
-    offload, errlist = apply_after_push(profile, confirm)
+    offload, errors = apply_after_push(profile, confirm)
     result.offload = offload
-    result.errlist = result.errlist + errlist
-    if errlist:
-        result.rc = 2
+    result.errors = result.errors + errors
+    if errors:
+        result.returncode = 2
     return result

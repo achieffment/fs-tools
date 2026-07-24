@@ -1,6 +1,6 @@
-"""Чтение и классификация правил из файла .fs-chk.
+"""Чтение и классификация правил из файла .fs-checker.
 
-`.fs-chk` оформляется в стиле .gitignore, но с инвертированным смыслом: строки
+`.fs-checker` оформляется в стиле .gitignore, но с инвертированным смыслом: строки
 описывают пути, которые ОБЯЗАНЫ существовать. Файл делится на два класса строк:
 
 - положительные правила -> разбираются на префикс (якори) и последний сегмент
@@ -27,7 +27,7 @@ from ..shared.pathspec_match import build_spec, path_text
 
 
 class FsRuleError(Exception):
-    """Файл .fs-chk отсутствует или не читается (некорректный запуск)."""
+    """Файл .fs-checker отсутствует или не читается (некорректный запуск)."""
 
 
 def _rstrip_rule(line: str) -> str:
@@ -61,13 +61,13 @@ class Rule:
 
     `anchors` — сегменты, разворачиваемые `Path.glob` в существующие каталоги-якори;
     `require` — обязательный последний сегмент (проверяется литерально);
-    `dirflag` — завершающий `/` в исходной строке: мандат проверяется как `is_dir()`,
+    `require_dir` — завершающий `/` в исходной строке: мандат проверяется как `is_dir()`,
     иначе как `exists()` (файл ИЛИ папка).
     """
 
     anchors: tuple[str, ...]
     require: str
-    dirflag: bool
+    require_dir: bool
     pattern: str
 
     @classmethod
@@ -78,20 +78,20 @@ class Rule:
         значимый пробел (нужно для литерального сравнения мандата без поддержки
         gitignore-экранирования у `Path.glob`).
         """
-        dirflag = pattern.endswith("/")
+        require_dir = pattern.endswith("/")
         cleaned = pattern.strip("/").replace("\\ ", " ")
-        seglist = cleaned.split("/")
-        *anchors, require = seglist
+        segments = cleaned.split("/")
+        *anchors, require = segments
         return cls(
             anchors=tuple(anchors),
             require=require,
-            dirflag=dirflag,
+            require_dir=require_dir,
             pattern=pattern,
         )
 
 
 class Negation:
-    """Негативы `.fs-chk`: единый ordered pathspec-канал.
+    """Негативы `.fs-checker`: единый ordered pathspec-канал.
 
     Шаблоны из строк `!...` (без ведущих `!`) компилируются в `pathspec.PathSpec`.
     Матч идёт по относительным путям якорей/мандатов. Порядок строк учитывается
@@ -109,7 +109,7 @@ class Negation:
 
 @dataclass(frozen=True)
 class FsRule:
-    """Результат разбора .fs-chk: положительные правила + спека негативов."""
+    """Результат разбора .fs-checker: положительные правила + спека негативов."""
 
     rules: tuple[Rule, ...]
     negation: Negation
@@ -119,31 +119,31 @@ def load_fs_rule(root: Path, *, config_path: Path | None = None) -> FsRule:
     """Читает файл правил (`utf-8-sig` — BOM проглатывается).
 
     `config_path` задан (пришёл из `--config`) → читается именно этот файл с
-    произвольным именем; иначе — `root/.fs-chk` (текущее поведение). Нет файла ->
+    произвольным именем; иначе — `root/.fs-checker` (текущее поведение). Нет файла ->
     FsRuleError (некорректный запуск). Пропуск комментариев (ведущий `#`) и пустых
     строк делает сам этот разбор для ВСЕГО файла (до классификации) — в pathspec уходят
     `!`-шаблоны без ведущих `!`.
     """
-    path = config_path if config_path is not None else root / ".fs-chk"
+    path = config_path if config_path is not None else root / ".fs-checker"
     if not path.is_file():
-        raise FsRuleError(f"в выбранном каталоге нет файла .fs-chk: {path}")
+        raise FsRuleError(f"в выбранном каталоге нет файла .fs-checker: {path}")
     try:
-        bare = path.read_text(encoding="utf-8-sig")
+        text = path.read_text(encoding="utf-8-sig")
     except OSError as exc:
-        raise FsRuleError(f"не удалось прочитать .fs-chk: {exc}") from exc
+        raise FsRuleError(f"не удалось прочитать .fs-checker: {exc}") from exc
 
     rules: list[Rule] = []
     negatives: list[str] = []
-    for line in bare.splitlines():
-        cont = _rstrip_rule(line)
-        if not cont or cont.startswith("#"):
+    for line in text.splitlines():
+        content = _rstrip_rule(line)
+        if not content or content.startswith("#"):
             continue  # пустая строка или комментарий (только ведущий `#`)
-        if cont.startswith("!"):
-            neg = _normalize_negation(cont)
-            if neg:
-                negatives.append(neg)
+        if content.startswith("!"):
+            negated = _normalize_negation(content)
+            if negated:
+                negatives.append(negated)
             continue
-        rule = Rule.from_pattern(cont)
+        rule = Rule.from_pattern(content)
         if rule.require:  # отбрасываем вырожденные строки вроде "/" без сегментов
             rules.append(rule)
 

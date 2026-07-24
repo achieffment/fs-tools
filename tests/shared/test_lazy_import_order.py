@@ -12,7 +12,7 @@ def _is_lazy_assign(node: ast.stmt) -> tuple[str, int] | None:
         return None
     if len(node.targets) != 1 or not isinstance(node.targets[0], ast.Name):
         return None
-    targ = node.targets[0].id
+    target = node.targets[0].id
     value = node.value
     if not isinstance(value, ast.Attribute):
         return None
@@ -27,7 +27,7 @@ def _is_lazy_assign(node: ast.stmt) -> tuple[str, int] | None:
     base = func.value
     if not isinstance(base, ast.Name) or base.id != "importlib":
         return None
-    return targ, node.lineno
+    return target, node.lineno
 
 
 def _first_uses(func: ast.AST) -> dict[str, int]:
@@ -43,35 +43,37 @@ def _first_uses(func: ast.AST) -> dict[str, int]:
     return result
 
 
-def _check_stmt_list(stmts: list[ast.stmt], uses: dict[str, int], rel: str, bad: list[str]) -> None:
-    ix = 0
-    while ix < len(stmts):
-        current = _is_lazy_assign(stmts[ix])
+def _check_stmt_list(
+    stmts: list[ast.stmt], uses: dict[str, int], rel: str, errors: list[str]
+) -> None:
+    index = 0
+    while index < len(stmts):
+        current = _is_lazy_assign(stmts[index])
         if current is None:
-            ix = ix + 1
+            index = index + 1
             continue
         block: list[tuple[str, int]] = [current]
-        jx = ix + 1
-        while jx < len(stmts):
-            nxt = _is_lazy_assign(stmts[jx])
-            if nxt is None:
+        scan_index = index + 1
+        while scan_index < len(stmts):
+            next_assign = _is_lazy_assign(stmts[scan_index])
+            if next_assign is None:
                 break
-            block.append(nxt)
-            jx = jx + 1
+            block.append(next_assign)
+            scan_index = scan_index + 1
         if len(block) > 1:
-            for kx in range(len(block) - 1):
-                name1, _line1 = block[kx]
-                name2, line2 = block[kx + 1]
+            for pair_index in range(len(block) - 1):
+                name1, _line1 = block[pair_index]
+                name2, line2 = block[pair_index + 1]
                 use1 = uses.get(name1)
                 use2 = uses.get(name2)
                 if use1 is None or use2 is None:
                     continue
                 if use1 > use2:
-                    bad.append(f"{rel}:{line2} ({name2} используется раньше {name1})")
-        ix = jx
+                    errors.append(f"{rel}:{line2} ({name2} используется раньше {name1})")
+        index = scan_index
 
 
-def _walk_blocks(node: ast.AST, uses: dict[str, int], rel: str, bad: list[str]) -> None:
+def _walk_blocks(node: ast.AST, uses: dict[str, int], rel: str, errors: list[str]) -> None:
     for field in (
         "body",
         "orelse",
@@ -80,20 +82,20 @@ def _walk_blocks(node: ast.AST, uses: dict[str, int], rel: str, bad: list[str]) 
         part = getattr(node, field, None)
         if isinstance(part, list) and part and all(isinstance(x, ast.stmt) for x in part):
             stmts = [x for x in part if isinstance(x, ast.stmt)]
-            _check_stmt_list(stmts, uses, rel, bad)
+            _check_stmt_list(stmts, uses, rel, errors)
             for stmt in stmts:
-                _walk_blocks(stmt, uses, rel, bad)
+                _walk_blocks(stmt, uses, rel, errors)
 
 
 def test_lazy_import_order_matches_usage() -> None:
     """Проверяет, что lazy-import в блоках идут по порядку первого использования."""
     root = Path(__file__).resolve().parents[2]
-    bad: list[str] = []
+    errors: list[str] = []
     for path, tree in iter_project_trees(root):
         rel = path.relative_to(root).as_posix()
         for node in ast.walk(tree):
             if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
             uses = _first_uses(node)
-            _walk_blocks(node, uses, rel, bad)
-    assert not bad, "Нарушен порядок lazy-import: " + ", ".join(bad)
+            _walk_blocks(node, uses, rel, errors)
+    assert not errors, "Нарушен порядок lazy-import: " + ", ".join(errors)

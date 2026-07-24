@@ -5,7 +5,7 @@ from fs_tools.normalizer.rules import DateRule
 
 
 @pytest.mark.parametrize(
-    "bare, expected",
+    "raw, expected",
     [
         ("20.05.2020", "2020-05-20"),
         ("2020.05.20", "2020-05-20"),
@@ -50,6 +50,6 @@ from fs_tools.normalizer.rules import DateRule
         ("2020-00-00", "2020-00-00"),
     ],
 )
-def test_date_rule(bare, expected):
+def test_date_rule(raw, expected):
     """Проверяет сценарий: date rule."""
-    assert DateRule().apply(bare, is_dir=False) == expected
+    assert DateRule().apply(raw, is_dir=False) == expected

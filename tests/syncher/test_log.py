@@ -12,9 +12,9 @@ from fs_tools.syncher import FS_LOG, write_fs_log
 def test_write_fs_log_marks_actions(tmp_path: Path) -> None:
     """Проверяет сценарий: write fs log marks actions."""
     when = datetime(2026, 6, 16, 9, 0, 0)
-    lpath = write_fs_log(tmp_path, ["+ a.txt", "- old.txt", ">> x.bin"], when=when)
-    assert lpath == tmp_path / FS_LOG
-    text = lpath.read_text(encoding="utf-8")
+    log_path = write_fs_log(tmp_path, ["+ a.txt", "- old.txt", ">> x.bin"], when=when)
+    assert log_path == tmp_path / FS_LOG
+    text = log_path.read_text(encoding="utf-8")
     assert "Инструмент: syncher" in text
     assert "Режим: production" in text
     assert "Результат:" in text

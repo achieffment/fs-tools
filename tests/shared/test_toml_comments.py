@@ -26,52 +26,52 @@ def _iter_toml_files(root: Path) -> list[Path]:
 def _comment_start(line: str) -> int:
     """Индекс первого `#` вне строкового литерала, либо -1."""
     in_str: str | None = None
-    ix = 0
-    while ix < len(line):
-        ch = line[ix]
+    index = 0
+    while index < len(line):
+        ch = line[index]
         if in_str:
             if ch == "\\" and in_str == '"':
-                ix = ix + 2
+                index = index + 2
                 continue
             if ch == in_str:
                 in_str = None
         elif ch in ("\"", "'"):
             in_str = ch
         elif ch == "#":
-            return ix
-        ix = ix + 1
+            return index
+        index = index + 1
     return -1
 
 
 def _file_errors(path: Path) -> list[str]:
     lines = path.read_text(encoding="utf-8").splitlines()
     group = AlignmentGroup(pad=2, min_rows=1, include_plain=False)
-    errlist: list[str] = []
+    errors: list[str] = []
 
     def flush_group() -> None:
         for lineno, hash_pos, target, text in group.flush():
-            errlist.append(f"{path}:L{lineno}: '#' at {hash_pos}, expected {target}: {text}")
+            errors.append(f"{path}:L{lineno}: '#' at {hash_pos}, expected {target}: {text}")
 
-    for ix, text in enumerate(lines, 1):
-        bare = text.rstrip()
-        if not bare:
+    for index, text in enumerate(lines, 1):
+        stripped = text.rstrip()
+        if not stripped:
             flush_group()
             continue
-        if bare.lstrip().startswith("#"):
+        if stripped.lstrip().startswith("#"):
             continue
         pos = _comment_start(text)
         if pos < 0 or not text[:pos].strip():
-            group.add_plain(len(bare))
+            group.add_plain(len(stripped))
             continue
-        group.add_commented(ix, pos, len(text[:pos].rstrip()), text)
+        group.add_commented(index, pos, len(text[:pos].rstrip()), text)
     flush_group()
-    return errlist
+    return errors
 
 
 def test_toml_inline_comment_alignment() -> None:
     """Inline-комментарии в *.toml выровнены в одну колонку внутри локального блока."""
     root = Path(__file__).resolve().parents[2]
-    errlist: list[str] = []
+    errors: list[str] = []
     for path in _iter_toml_files(root):
-        errlist.extend(_file_errors(path))
-    assert not errlist, "\n".join(errlist)
+        errors.extend(_file_errors(path))
+    assert not errors, "\n".join(errors)

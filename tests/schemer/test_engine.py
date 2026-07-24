@@ -69,7 +69,7 @@ def _kinds(root: Path) -> dict[str, str]:
 def _kinds_of(config: SchemeConfig, root: Path) -> dict[str, str]:
     """path -> kind для нарушений по произвольному конфигу."""
     result = FsSchemer(config).check(root)
-    return {vio.path: vio.kind for vio in result.violations}
+    return {violation.path: violation.kind for violation in result.violations}
 
 
 def _write(tree_root: Path, rel: str, content: str) -> None:
@@ -164,9 +164,9 @@ def test_default_rule_and_group_file_overlay_both_checked(
     _write(root, "Topic/_Knowledges/rules.md", "плохо\nline2\nline3\n")
     result = FsSchemer(parse_scheme_config(_CONFIG)).check(root)
     matches = {
-        (vio.kind, vio.expected, vio.actual)
-        for vio in result.violations
-        if vio.path == "Topic/_Knowledges/rules.md"
+        (violation.kind, violation.expected, violation.actual)
+        for violation in result.violations
+        if violation.path == "Topic/_Knowledges/rules.md"
     }
     assert matches == {
         ("bad_header", "# Заметки", "плохо"),  # default_rule группы (строка 1)
@@ -181,9 +181,9 @@ def test_missing_line_shorter_than_required(make_tree: Callable[[Iterable[str]],
     _write(root, "Topic/_Knowledges/_main.md", "# Заметки\n")
     _write(root, "Topic/_Knowledges/rules.md", "line1\n")
     matches = {
-        (vio.kind, vio.expected)
-        for vio in FsSchemer(parse_scheme_config(_CONFIG)).check(root).violations
-        if vio.path == "Topic/_Knowledges/rules.md"
+        (violation.kind, violation.expected)
+        for violation in FsSchemer(parse_scheme_config(_CONFIG)).check(root).violations
+        if violation.path == "Topic/_Knowledges/rules.md"
     }
     assert matches == {
         ("missing_line", "## Правила"),  # group.file rules.md (строка 3 отсутствует)
@@ -215,7 +215,10 @@ def test_unreadable_file_reports_read_error(
         result = FsSchemer(parse_scheme_config(_CONFIG)).check(root)
     finally:
         target.chmod(0o644)  # иначе tmp_path не сможет удалить дерево при уборке
-    matches = [vio for vio in result.violations if vio.path == "Topic/_Knowledges/rules.md"]
+    matches = [
+        violation for violation in result.violations
+        if violation.path == "Topic/_Knowledges/rules.md"
+    ]
     assert len(matches) == 1
     assert matches[0].kind == "read_error"
     assert matches[0].actual
@@ -265,7 +268,10 @@ def test_check_loose_files_false_suppresses_f15_but_keeps_group_checks(
     assert not FsSchemer(config).check(root).violations
     # Нарушения внутри группы при этом по-прежнему ловятся: плохой заголовок _main.md.
     _write(root, "Projects/example.com/_Inf/_main.md", "# ЧУШЬ\n")
-    kinds = {vio.path: vio.kind for vio in FsSchemer(config).check(root).violations}
+    kinds = {
+        violation.path: violation.kind
+        for violation in FsSchemer(config).check(root).violations
+    }
     assert kinds == {"Projects/example.com/_Inf/_main.md": "bad_header"}
 
 
@@ -288,7 +294,7 @@ def test_strict_group_still_reports_f15_in_subfolders(
     root = make_tree(["Topic/_Resources/Lib/Sub/"])
     _write(root, "Topic/_Resources/Lib/Sub/asset.bin", "x")
     result = FsSchemer(config).check(root)
-    assert {vio.path: vio.kind for vio in result.violations} == {
+    assert {violation.path: violation.kind for violation in result.violations} == {
         "Topic/_Resources/Lib/Sub/asset.bin": "loose_file",
     }
 
@@ -308,7 +314,7 @@ def test_non_strict_group_direct_children_still_checked(
     root = make_tree(["Topic/_Resources/Lib/"])
     _write(root, "Topic/_Resources/Lib/asset.bin", "x")
     result = FsSchemer(config).check(root)
-    assert {vio.path: vio.kind for vio in result.violations} == {
+    assert {violation.path: violation.kind for violation in result.violations} == {
         "Topic/_Resources/_main.md": "missing_group_file",
     }
 
@@ -333,9 +339,9 @@ def test_group_file_multiple_rules_same_name_all_applied(
     _write(root, "Topic/_Resources/note.md", "wrong1\nwrong2\n")
     result = FsSchemer(config).check(root)
     matches = {
-        (vio.kind, vio.expected, vio.actual)
-        for vio in result.violations
-        if vio.path == "Topic/_Resources/note.md"
+        (violation.kind, violation.expected, violation.actual)
+        for violation in result.violations
+        if violation.path == "Topic/_Resources/note.md"
     }
     assert matches == {
         ("bad_header", "# A", "wrong1"),
@@ -363,7 +369,10 @@ def test_group_file_multiple_rules_missing_file_single_violation(
     )
     root = make_tree(["Topic/_Resources/"])
     result = FsSchemer(config).check(root)
-    matches = [vio for vio in result.violations if vio.path == "Topic/_Resources/note.md"]
+    matches = [
+        violation for violation in result.violations
+        if violation.path == "Topic/_Resources/note.md"
+    ]
     assert len(matches) == 1
     assert matches[0].kind == "missing_group_file"
 
@@ -388,17 +397,17 @@ def test_group_file_multiple_rules_all_optional_absent_not_required(
     )
     root = make_tree(["Topic/_Resources/"])
     result = FsSchemer(config).check(root)
-    assert "Topic/_Resources/note.md" not in {vio.path for vio in result.violations}
+    assert "Topic/_Resources/note.md" not in {violation.path for violation in result.violations}
 
 
 def test_fs_sch_toml_in_root_excluded_from_f15(
     make_tree: Callable[[Iterable[str]], Path],
 ) -> None:
-    """.fs-sch.toml в корне не даёт ложный loose_file — он скрытый (ведущая точка)."""
+    """.fs-schemer.toml в корне не даёт ложный loose_file — он скрытый (ведущая точка)."""
     root = make_tree(["_Resources/"])
-    (root / ".fs-sch.toml").write_text('[[group]]\nname = "_Resources"\n', encoding="utf-8")
+    (root / ".fs-schemer.toml").write_text('[[group]]\nname = "_Resources"\n', encoding="utf-8")
     result = FsSchemer(parse_scheme_config(_CONFIG)).check(root)
-    assert ".fs-sch.toml" not in {vio.path for vio in result.violations}
+    assert ".fs-schemer.toml" not in {violation.path for violation in result.violations}
 
 
 def test_hidden_group_not_visited(make_tree: Callable[[Iterable[str]], Path]) -> None:
@@ -444,7 +453,7 @@ def test_default_rule_extensions_still_checks_matching_file(
     root = make_tree(["Topic/_Resources/"])
     _write(root, "Topic/_Resources/note.md", "плохо\n")
     result = FsSchemer(config).check(root)
-    assert {vio.path: vio.kind for vio in result.violations} == {
+    assert {violation.path: violation.kind for violation in result.violations} == {
         "Topic/_Resources/note.md": "bad_header",
     }
 
@@ -513,13 +522,13 @@ def test_folder_rule_equals_mismatch_reports_built_expected(
     )
     root = make_tree(["Topic/Learn/"])
     _write(root, "Topic/Learn/_main.md", "# Другое\n")
-    (vio,) = [
+    (violation,) = [
         v for v in FsSchemer(config).check(root).violations
         if v.path == "Topic/Learn/_main.md"
     ]
-    assert vio.kind == "bad_header"
-    assert vio.expected == "# Learn"
-    assert vio.actual == "# Другое"
+    assert violation.kind == "bad_header"
+    assert violation.expected == "# Learn"
+    assert violation.actual == "# Другое"
 
 
 def test_folder_rule_heading_level_via_prefix(
@@ -608,12 +617,12 @@ def test_folder_rule_missing_line_uses_built_expected(
     )
     root = make_tree(["Topic/Learn/"])
     _write(root, "Topic/Learn/_main.md", "line1\n")
-    (vio,) = [
+    (violation,) = [
         v for v in FsSchemer(config).check(root).violations
         if v.path == "Topic/Learn/_main.md"
     ]
-    assert vio.kind == "missing_line"
-    assert vio.expected == "## Learn"
+    assert violation.kind == "missing_line"
+    assert violation.expected == "## Learn"
 
 
 def test_text_rule_prefix_and_contains_unified(
@@ -634,12 +643,12 @@ def test_text_rule_prefix_and_contains_unified(
     _write(root, "Topic/Notes/_main.md", "первая строка\nвступление # Текст в середине\n")
     assert not FsSchemer(config).check(root).violations
     _write(root, "Topic/Notes/_main.md", "первая строка\nбез нужного\n")
-    (vio,) = [
+    (violation,) = [
         v for v in FsSchemer(config).check(root).violations
         if v.path == "Topic/Notes/_main.md"
     ]
-    assert vio.kind == "bad_header"
-    assert vio.expected == "# Текст"
+    assert violation.kind == "bad_header"
+    assert violation.expected == "# Текст"
 
 
 def test_folder_level_uses_ancestor_name(
@@ -661,12 +670,12 @@ def test_folder_level_uses_ancestor_name(
     _write(root, "Projects/PHP/example.com/_Inf/_main.md", "# example.com\n")
     assert not FsSchemer(config).check(root).violations
     _write(root, "Projects/PHP/example.com/_Inf/_main.md", "# _Inf\n")
-    (vio,) = [
+    (violation,) = [
         v for v in FsSchemer(config).check(root).violations
         if v.path.endswith("_main.md")
     ]
-    assert vio.kind == "bad_header"
-    assert vio.expected == "# example.com"
+    assert violation.kind == "bad_header"
+    assert violation.expected == "# example.com"
 
 
 def test_folder_level_above_root_raises(
@@ -704,7 +713,7 @@ def test_default_rule_extensions_and_exclude_combined(
     _write(root, "Topic/_Resources/skip.txt", "x\n")      # .txt, в exclude -> пропущен
     (root / "Topic/_Resources/asset.bin").write_bytes(b"\xb2\xff\x00")  # не в extensions
     result = FsSchemer(config).check(root)
-    assert {vio.path: vio.kind for vio in result.violations} == {
+    assert {violation.path: violation.kind for violation in result.violations} == {
         "Topic/_Resources/note.md": "bad_header",
     }
     assert result.files_checked == 1

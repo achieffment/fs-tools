@@ -26,7 +26,7 @@ class DateRule(Rule):
     # ломал уже валидную дату (05_2020-05-20 -> 2020-05-00_05-20). Это коллизия с
     # очень частым 'index_year'/'name_year'. В трёхполевой 'full' '_' оставлен:
     # 'YYYY_MM_DD' однозначна и не конфликтует, так что 2020_05_20 -> 2020-05-20.
-    _RE = re.compile(
+    _DATE_TOKEN = re.compile(
         r"""
         (?<![0-9A-Za-z])                # слева не буква/цифра
         (?:
@@ -52,47 +52,47 @@ class DateRule(Rule):
     # Делит найденную дату на части. Должен покрывать все разделители групп выше,
     # включая '_' (его допускает трёхполевая 'full': 2020_05_20). Не убирай '_'
     # «для симметрии» с 'mmyy' — сломается разбор подчёркнутой полной даты.
-    _SP = re.compile(r"[._/\-]")
+    _SEPARATOR = re.compile(r"[._/\-]")
 
     # Каноническая дата (после нормализации) и её соседние разделители.
     # Используется, чтобы любой разделитель вокруг даты привести к '_'
     # (2020-05-05-file -> 2020-05-05_file, dump-2020-05-05 -> dump_2020-05-05).
-    _DF = r"\d{4,4}-\d{2,2}-\d{2,2}"
-    _BR = re.compile(
-        r"(?P<pre>[ ._/\-]+)?(?P<date>" + _DF + r")(?P<post>[ ._/\-]+)?"
+    _ISO_DATE = r"\d{4,4}-\d{2,2}-\d{2,2}"
+    _BORDERED_DATE = re.compile(
+        r"(?P<pre>[ ._/\-]+)?(?P<date>" + _ISO_DATE + r")(?P<post>[ ._/\-]+)?"
     )
 
     def apply(self, stem: str, is_dir: bool) -> str:
-        stem = self._RE.sub(self._rep, stem)
-        return self._BR.sub(self._sep, stem)
+        stem = self._DATE_TOKEN.sub(self._replace, stem)
+        return self._BORDERED_DATE.sub(self._normalize_border, stem)
 
     @classmethod
-    def _rep(cls, m: "re.Match[str]") -> str:
-        if m.group("norm"):
-            return m.group(0)
-        if m.group("full"):
-            return cls._format_full(m.group("full")) or m.group(0)
-        if m.group("mmyy"):
-            return cls._format_mmyy(m.group("mmyy")) or m.group(0)
-        if m.group("year"):
-            year = int(m.group("year"))
+    def _replace(cls, match: "re.Match[str]") -> str:
+        if match.group("norm"):
+            return match.group(0)
+        if match.group("full"):
+            return cls._format_full(match.group("full")) or match.group(0)
+        if match.group("mmyy"):
+            return cls._format_mmyy(match.group("mmyy")) or match.group(0)
+        if match.group("year"):
+            year = int(match.group("year"))
             if 1900 <= year <= 2099:
                 return f"{year:04d}-00-00"
-            return m.group(0)
-        return m.group(0)
+            return match.group(0)
+        return match.group(0)
 
     @staticmethod
-    def _sep(m: "re.Match[str]") -> str:
-        out = m.group("date")
-        if m.group("pre") is not None:
-            out = "_" + out
-        if m.group("post") is not None:
-            out = out + "_"
-        return out
+    def _normalize_border(match: "re.Match[str]") -> str:
+        result = match.group("date")
+        if match.group("pre") is not None:
+            result = "_" + result
+        if match.group("post") is not None:
+            result = result + "_"
+        return result
 
     @classmethod
     def _format_full(cls, text: str) -> str | None:
-        parts = cls._SP.split(text)
+        parts = cls._SEPARATOR.split(text)
         if len(parts[0]) == 4:
             year, month, day = parts  # ISO-порядок
         else:
@@ -105,12 +105,12 @@ class DateRule(Rule):
 
     @classmethod
     def _format_mmyy(cls, text: str) -> str | None:
-        parts = cls._SP.split(text)
+        parts = cls._SEPARATOR.split(text)
         if len(parts[0]) == 4:
             year, month = parts
         else:
             month, year = parts
-        month_i = int(month)
-        if not 1 <= month_i <= 12:
+        month_number = int(month)
+        if not 1 <= month_number <= 12:
             return None
-        return f"{int(year):04d}-{month_i:02d}-00"
+        return f"{int(year):04d}-{month_number:02d}-00"

@@ -29,8 +29,8 @@ def test_examples_dry_run_matches_readme(capsys: pytest.CaptureFixture[str]) -> 
         "Сводка: профилей: 2; передано: 6; удалено: 2; выгружено: 0; "
         "ошибок: 0; блокировок: 0."
     ) in out
-    lpath = EXAMPLES / ".fs-log.log"
-    assert lpath.exists()
-    log = lpath.read_text(encoding="utf-8")
+    log_path = EXAMPLES / ".fs-log.log"
+    assert log_path.exists()
+    log = log_path.read_text(encoding="utf-8")
     assert "Инструмент: syncher" in log
     assert "Режим: dry-run" in log

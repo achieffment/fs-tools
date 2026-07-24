@@ -1,6 +1,6 @@
 """Тесты конвейера имён (name.py): файлы, папки, идемпотентность.
 
-Тесты отдельных правил — в rules/test_<rule>.py. Фикстура `nn` — в conftest.py.
+Тесты отдельных правил — в rules/test_<rule>.py. Фикстура `name_normalizer` — в conftest.py.
 """
 import pytest
 
@@ -59,9 +59,9 @@ import pytest
         ),
     ],
 )
-def test_file_pipeline(nn, name, expected):
+def test_file_pipeline(name_normalizer, name, expected):
     """Проверяет сценарий: file pipeline."""
-    assert nn.normalize(name, is_dir=False) == expected
+    assert name_normalizer.normalize(name, is_dir=False) == expected
 
 
 # --------------------------------------------------------------------------- #
@@ -87,9 +87,9 @@ def test_file_pipeline(nn, name, expected):
         ("__cache__", "__Cache"),
     ],
 )
-def test_dir_pipeline(nn, name, expected):
+def test_dir_pipeline(name_normalizer, name, expected):
     """Проверяет сценарий: dir pipeline."""
-    assert nn.normalize(name, is_dir=True) == expected
+    assert name_normalizer.normalize(name, is_dir=True) == expected
 
 
 # --------------------------------------------------------------------------- #
@@ -144,14 +144,14 @@ def test_dir_pipeline(nn, name, expected):
         ("  проект №7 2020", True),
     ],
 )
-def test_idempotent(nn, name, is_dir):
+def test_idempotent(name_normalizer, name, is_dir):
     """Проверяет сценарий: idempotent."""
-    once = nn.normalize(name, is_dir)
-    twice = nn.normalize(once, is_dir)
+    once = name_normalizer.normalize(name, is_dir)
+    twice = name_normalizer.normalize(once, is_dir)
     assert once == twice
 
 
-def test_empty_stem_guard(nn):
+def test_empty_stem_guard(name_normalizer):
     # Имя из символов, которые после транслитерации/чистки исчезают -> без изменений.
     """Проверяет сценарий: empty stem guard."""
-    assert nn.normalize("@@@.png", is_dir=False) == "@@@.png"
+    assert name_normalizer.normalize("@@@.png", is_dir=False) == "@@@.png"

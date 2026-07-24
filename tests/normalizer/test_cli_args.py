@@ -10,11 +10,11 @@ from fs_tools.shared.cli import add_config_argument
 
 def _parser() -> argparse.ArgumentParser:
     """Вспомогательная функция для теста (path + --config + флаги режима)."""
-    pars = argparse.ArgumentParser()
-    pars.add_argument("path", nargs="?")
-    add_config_argument(pars)
-    add_normalizer_argument(pars)
-    return pars
+    parser = argparse.ArgumentParser()
+    parser.add_argument("path", nargs="?")
+    add_config_argument(parser)
+    add_normalizer_argument(parser)
+    return parser
 
 
 def test_normalizer_argv_with_dry_run() -> None:
@@ -31,9 +31,9 @@ def test_normalizer_argv_without_flags() -> None:
 
 def test_normalizer_argv_with_config() -> None:
     """--config пробрасывается диспетчером в argv режима нормализации."""
-    args = _parser().parse_args(["-c", "/tmp/my.fs-nrm", "--dry-run"])
+    args = _parser().parse_args(["-c", "/tmp/my.fs-normalizer", "--dry-run"])
     assert normalizer_argv_from_namespace(args) == [
         "--config",
-        "/tmp/my.fs-nrm",
+        "/tmp/my.fs-normalizer",
         "--dry-run",
     ]

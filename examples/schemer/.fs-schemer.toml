@@ -1,4 +1,4 @@
-# .fs-sch.toml — лежит рядом с examples/schemer/README.md, а не в проверяемом
+# .fs-schemer.toml — лежит рядом с examples/schemer/README.md, а не в проверяемом
 # дереве (apply_root указывает на него) — демонстрирует разнесение конфига и
 # проверяемого каталога (см. .claude/rules/scheme-format.md)
 

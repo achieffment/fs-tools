@@ -43,7 +43,7 @@ def test_format_report_lists_all(tmp_path: Path) -> None:
     """Проверяет сценарий: format report summary."""
     result = [
         ProfileReport(name="a", kind="sync", code=0),
-        ProfileReport(name="b", kind="backup", code=2, errlist=["boom"]),
+        ProfileReport(name="b", kind="backup", code=2, errors=["boom"]),
     ]
     text = format_report(tmp_path, result)
     assert "Статус: error. Синхронизация завершена с ошибками rsync/offload." in text

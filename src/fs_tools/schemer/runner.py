@@ -12,7 +12,7 @@ from .notify import send_webhook
 from .report import format_report, format_violation
 
 _DESCRIPTION = (
-    "Проверка структуры и контента базы знаний по декларативным группам .fs-sch.toml "
+    "Проверка структуры и контента базы знаний по декларативным группам .fs-schemer.toml "
     "(рекурсивно, read-only). Без аргумента каталог выбирается интерактивно (диалог "
     "проводника на Windows и в WSL, диалог macOS, либо ввод пути в терминале на "
     "обычном Linux). Каталог можно задать аргументом — без диалога."
@@ -29,9 +29,9 @@ _MAIN_SPEC = ModeMainSpec(
 
 
 def run(root: Path, *, config_path: Path | None = None) -> int:
-    """0 — нарушений нет; 1 — нет/невалиден .fs-sch.toml; 2 — найдены нарушения.
+    """0 — нарушений нет; 1 — нет/невалиден .fs-schemer.toml; 2 — найдены нарушения.
 
-    `root` — каталог, где лежит конфиг (`.fs-sch.toml` либо файл из `--config` с
+    `root` — каталог, где лежит конфиг (`.fs-schemer.toml` либо файл из `--config` с
     произвольным именем, тогда его путь приходит в `config_path`). Если конфиг задаёт
     `[defaults].apply_root`, реально обходится и проверяется он вместо `root`
     (единственный механизм разнести конфиг и проверяемое дерево); `.fs-log.log`
@@ -56,7 +56,7 @@ def run(root: Path, *, config_path: Path | None = None) -> int:
         check_root = resolved
     # Активный конфиг из --config с видимым именем лежит рядом (в `root`); если он попал
     # в проверяемое дерево (`apply_root` не увёл проверку в сторону), исключаем его из
-    # обхода, чтобы он не дал ложный `loose_file` (скрытый `.fs-sch.toml` отсеивается сам).
+    # обхода, чтобы он не дал ложный `loose_file` (скрытый `.fs-schemer.toml` отсеивается сам).
     skip_root_name = (
         config_path.name
         if config_path is not None and check_root == config_path.parent
@@ -66,24 +66,24 @@ def run(root: Path, *, config_path: Path | None = None) -> int:
     # `mode=folder` с `level`, уводящим выше корня проверки (это зависит от
     # фактической глубины папки, статически в config.py не ловится) → код 1.
     try:
-        fssm = FsSchemer(config).check(check_root, skip_root_name=skip_root_name)
+        schemer = FsSchemer(config).check(check_root, skip_root_name=skip_root_name)
     except SchemeConfigError as exc:
         sys.stderr.write(f"Ошибка: {exc}\n")
         return 1
-    print(format_report(check_root, fssm))
-    lines = [format_violation(vio) for vio in fssm.violations]
+    print(format_report(check_root, schemer))
+    lines = [format_violation(violation) for violation in schemer.violations]
     # Журнал — вторичный артефакт: проверка уже выполнена, поэтому сбой записи
     # не роняем трейсбеком, а лишь предупреждаем (на код возврата не влияет).
     try:
-        lpath = write_fs_log(root, lines, tool="schemer", mode="production")
-        print(f"Журнал: {lpath}")
+        log_path = write_fs_log(root, lines, tool="schemer", mode="production")
+        print(f"Журнал: {log_path}")
     except OSError as exc:
         sys.stderr.write(f"Не удалось записать журнал .fs-log.log: {exc}\n")
-    if fssm.violations:
+    if schemer.violations:
         # Уведомление о невалидной структуре: текст лишь сигнализирует о проблеме,
         # детали — в .fs-log.log. Fire-and-forget, ошибки/таймаут не влияют на прогон.
         send_webhook("fs-schemer - выполнен с ошибкой.")
-    return 2 if fssm.violations else 0
+    return 2 if schemer.violations else 0
 
 
 def main(argv: list[str] | None = None) -> int:

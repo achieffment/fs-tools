@@ -47,10 +47,10 @@ def test_main_rename_error_returns_two(tmp_path, monkeypatch, capsys):
     class _RenameProxy:
         """Прокси `os.rename` с управляемым сбоем для целевого имени."""
 
-        def __call__(self, src, dst, *args, **kwargs):
-            if Path(dst).name == "otchiot.txt":
+        def __call__(self, source, target, *args, **kwargs):
+            if Path(target).name == "otchiot.txt":
                 raise OSError("симулированный сбой переименования")
-            return os.rename(src, dst, *args, **kwargs)
+            return os.rename(source, target, *args, **kwargs)
 
     monkeypatch.setattr("fs_tools.normalizer.engine.os.rename", _RenameProxy())
     monkeypatch.setattr("fs_tools.shared.cli.pick_directory", lambda *a, **k: str(tmp_path))
@@ -73,12 +73,12 @@ def test_main_missing_directory_returns_one(tmp_path, monkeypatch):
 
 
 @pytest.mark.skipif(os.name != "posix", reason="права файла проверяются только на POSIX")
-def test_main_unreadable_fs_nrm_returns_one(tmp_path, monkeypatch, capsys):
-    # .fs-nrm ЕСТЬ, но не удалось прочитать -> код 1, а не молчаливое отключение
+def test_main_unreadable_fs_normalizer_returns_one(tmp_path, monkeypatch, capsys):
+    # .fs-normalizer ЕСТЬ, но не удалось прочитать -> код 1, а не молчаливое отключение
     # фильтра и переименование того, что должно было остаться нетронутым.
-    """Проверяет сценарий: main unreadable fs nrm returns one."""
+    """Проверяет сценарий: main unreadable fs normalizer returns one."""
     (tmp_path / "Отчёт.txt").write_text("x")
-    ignore_file = tmp_path / ".fs-nrm"
+    ignore_file = tmp_path / ".fs-normalizer"
     ignore_file.write_text("Отчёт*\n")
     ignore_file.chmod(0o000)
     monkeypatch.setattr("fs_tools.shared.cli.pick_directory", lambda *a, **k: str(tmp_path))
@@ -108,23 +108,23 @@ def test_argument_bypasses_picker(tmp_path, monkeypatch):
 def test_config_flag_uses_named_ignore_and_its_dir_as_root(tmp_path, monkeypatch):
     """--config задаёт фильтр с произвольным (видимым) именем; корень = его каталог.
 
-    Имя конфига само подлежало бы нормализации («Мой Фильтр.nrm» → «moi-filtr.nrm»),
-    но активный конфиг из --config исключается из переименования (как скрытый .fs-nrm).
+    Имя конфига само подлежало бы нормализации («Мой Фильтр.normalizer» → «moi-filtr.normalizer»),
+    но активный конфиг из --config исключается из переименования (как скрытый .fs-normalizer).
     """
     (tmp_path / "Отчёт.txt").write_text("x")
-    cfg = tmp_path / "Мой Фильтр.nrm"
-    cfg.write_text("Отчёт.txt\n", encoding="utf-8")  # исключаем файл из нормализации
+    config_file = tmp_path / "Мой Фильтр.normalizer"
+    config_file.write_text("Отчёт.txt\n", encoding="utf-8")  # исключаем файл из нормализации
 
     def _boom(*a, **k):
         """Вспомогательная функция для теста."""
         raise AssertionError("pick_directory не должен вызываться при --config")
 
     monkeypatch.setattr("fs_tools.shared.cli.pick_directory", _boom)
-    assert main(["--config", str(cfg)]) == 0
+    assert main(["--config", str(config_file)]) == 0
     assert (tmp_path / "Отчёт.txt").exists()            # исключён фильтром — не переименован
     assert (tmp_path / "otchiot.txt").exists() is False
-    assert cfg.exists()                                 # сам конфиг не переименован
-    assert not (tmp_path / "moi-filtr.nrm").exists()
+    assert config_file.exists()                                 # сам конфиг не переименован
+    assert not (tmp_path / "moi-filtr.normalizer").exists()
 
 
 def test_main_dry_run_returns_zero_without_changes(tmp_path, monkeypatch, capsys):

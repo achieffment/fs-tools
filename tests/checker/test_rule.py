@@ -1,4 +1,4 @@
-"""Тесты разбора .fs-chk (rule)."""
+"""Тесты разбора .fs-checker (rule)."""
 from collections.abc import Callable
 from pathlib import Path
 
@@ -8,7 +8,7 @@ from fs_tools.checker import FsRuleError, Rule, load_fs_rule
 
 
 def test_missing_file_raises(tmp_path: Path) -> None:
-    """Проверяет ошибку при отсутствии `.fs-chk`."""
+    """Проверяет ошибку при отсутствии `.fs-checker`."""
     with pytest.raises(FsRuleError):
         load_fs_rule(tmp_path)
 
@@ -52,7 +52,7 @@ def test_single_segment_empty_prefix(write_rule: Callable[[str], Path]) -> None:
     rule = load_fs_rule(root).rules[0]
     assert rule.anchors == ()
     assert rule.require == "Activities"
-    assert rule.dirflag is False
+    assert rule.require_dir is False
 
 
 def test_trailing_slash_is_dir_only(write_rule: Callable[[str], Path]) -> None:
@@ -63,9 +63,9 @@ def test_trailing_slash_is_dir_only(write_rule: Callable[[str], Path]) -> None:
         "/Activities/Web/Projects/Work/*/*/Data/project.md\n"
     )
     dir_rule, file_rule = load_fs_rule(root).rules
-    assert dir_rule.dirflag is True
+    assert dir_rule.require_dir is True
     assert dir_rule.require == "Addl"
-    assert file_rule.dirflag is False
+    assert file_rule.require_dir is False
     assert file_rule.require == "project.md"
 
 
@@ -142,27 +142,27 @@ def test_negation_double_bang_equals_single_bang(write_rule: Callable[[str], Pat
     """Проверяет сценарий: negation double bang equals single bang."""
     root1 = write_rule("!/Code/PHP/**\n")
     root2 = write_rule("!!/Code/PHP/**\n")
-    neg1 = load_fs_rule(root1).negation
-    neg2 = load_fs_rule(root2).negation
+    negation1 = load_fs_rule(root1).negation
+    negation2 = load_fs_rule(root2).negation
     probe = Path("Code/PHP/Projects")
-    assert neg1.is_pruned_path(probe, is_dir=True) is True
-    assert neg2.is_pruned_path(probe, is_dir=True) is True
+    assert negation1.is_pruned_path(probe, is_dir=True) is True
+    assert negation2.is_pruned_path(probe, is_dir=True) is True
 
 
 def test_negation_triple_bang_equals_single_bang(write_rule: Callable[[str], Path]) -> None:
     """Проверяет сценарий: negation triple bang equals single bang."""
     root1 = write_rule("!_Archive\n")
     root2 = write_rule("!!!_Archive\n")
-    neg1 = load_fs_rule(root1).negation
-    neg2 = load_fs_rule(root2).negation
+    negation1 = load_fs_rule(root1).negation
+    negation2 = load_fs_rule(root2).negation
     probe = Path("Activities/Web/_Archive")
-    assert neg1.is_pruned_path(probe, is_dir=True) is True
-    assert neg2.is_pruned_path(probe, is_dir=True) is True
+    assert negation1.is_pruned_path(probe, is_dir=True) is True
+    assert negation2.is_pruned_path(probe, is_dir=True) is True
 
 
 def test_utf8_sig_bom_does_not_break_first_line(tmp_path: Path) -> None:
     """Проверяет сценарий: utf8 sig bom does not break first line."""
-    (tmp_path / ".fs-chk").write_text("/Activities\n", encoding="utf-8-sig")
+    (tmp_path / ".fs-checker").write_text("/Activities\n", encoding="utf-8-sig")
     rule = load_fs_rule(tmp_path).rules[0]
     assert rule.require == "Activities"  # BOM не прилип к первому сегменту
 
@@ -188,4 +188,4 @@ def test_rule_from_pattern_without_anchor() -> None:
     rule = Rule.from_pattern("Activities/Resources/")
     assert rule.anchors == ("Activities",)
     assert rule.require == "Resources"
-    assert rule.dirflag is True
+    assert rule.require_dir is True

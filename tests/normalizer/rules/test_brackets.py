@@ -6,7 +6,7 @@ from fs_tools.normalizer.rules import BracketsRule
 
 
 @pytest.mark.parametrize(
-    "bare, expected",
+    "raw, expected",
     [
         # Число/дата (без букв) -> скобки убираются (круглые и квадратные):
         ("file (1)", "file 1"),
@@ -33,9 +33,9 @@ from fs_tools.normalizer.rules import BracketsRule
         ("((1))", "1"),  # вложенные пары схлопываются
     ],
 )
-def test_brackets_rule(bare, expected):
+def test_brackets_rule(raw, expected):
     """Проверяет сценарий: brackets rule."""
-    assert BracketsRule().apply(bare, is_dir=False) == expected
+    assert BracketsRule().apply(raw, is_dir=False) == expected
 
 
 def test_brackets_rule_exported():

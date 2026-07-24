@@ -64,7 +64,7 @@ markdown-документов репозитория (`README.md`, `AGENTS.md`, 
 
 Подблок — тот же принцип, что и у Markdown (граница — пустая строка), но
 профиль выравнивания у реальных `*.toml`-файлов репозитория
-(`examples/schemer/.fs-sch.toml`, `examples/syncher/.fs-syn.toml`) — свой, а
+(`examples/schemer/.fs-schemer.toml`, `examples/syncher/.fs-syncher.toml`) — свой, а
 не «то же самое с `.toml`-синтаксисом»:
 - опорная колонка считается **только по строкам с inline-комментарием**
   внутри подблока, а не по всем его строкам — иначе далёкая длинная строка без

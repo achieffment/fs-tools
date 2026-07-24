@@ -10,19 +10,19 @@ def format_report(root: Path, result: CheckResult) -> str:
     """Заголовок с каталогом, список отсутствующих путей/ошибок чтения и сводка.
 
     Термин «пути», т.к. мандатом может быть и папка, и файл. Списки уже отсортированы
-    и дедуплицированы движком. `errlist` — сбои сканирования каталогов (`OSError`),
+    и дедуплицированы движком. `errors` — сбои сканирования каталогов (`OSError`),
     отдельная категория от отсутствующих путей; помечается `(ОШИБКА)`, как у
     `normalizer`/`syncher`, и приоритетнее `missing` в статусе, т.к. означает
     потенциально неполный обход.
     """
     lines = [f"Каталог: {root}"]
-    if result.errlist:
-        lines.append(f"Ошибки чтения ({len(result.errlist)}):")
-        lines = lines + [f"  (ОШИБКА) {entry}" for entry in result.errlist]
+    if result.errors:
+        lines.append(f"Ошибки чтения ({len(result.errors)}):")
+        lines = lines + [f"  (ОШИБКА) {entry}" for entry in result.errors]
     if result.missing:
         lines.append(f"Отсутствуют пути ({len(result.missing)}):")
         lines = lines + [f"  {path}" for path in result.missing]
-    if result.errlist:
+    if result.errors:
         status = "error. Не удалось просканировать часть каталогов."
     elif result.missing:
         status = "warn. Найдены отсутствующие пути."
@@ -33,6 +33,6 @@ def format_report(root: Path, result: CheckResult) -> str:
         f"Сводка: проверено правил: {result.rules_checked}; "
         f"найдено каталогов-кандидатов: {result.anchors_found}; "
         f"отсутствует: {len(result.missing)}; "
-        f"ошибок чтения: {len(result.errlist)}."
+        f"ошибок чтения: {len(result.errors)}."
     )
     return "\n".join(lines)

@@ -16,7 +16,7 @@ class SpaceToDashRule(Rule):
 
     # Прогон с пробелом (и любыми соседними дефисами) -> один дефис; чисто
     # дефисные прогоны не трогаем, чтобы 'file--improved' сохранил двойное тире.
-    _RE = re.compile(r"[\s-]*\s[\s-]*")
+    _SPACE_RUN = re.compile(r"[\s-]*\s[\s-]*")
 
     def apply(self, stem: str, is_dir: bool) -> str:
-        return self._RE.sub("-", stem)
+        return self._SPACE_RUN.sub("-", stem)

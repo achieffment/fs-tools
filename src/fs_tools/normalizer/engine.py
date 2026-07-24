@@ -23,12 +23,12 @@ class FsNormalizer:
         # renames   — успешно выполненные переименования (относительно root);
         # planned   — планируемые пары для dry-run (относительно root);
         # actions   — последовательный журнал событий для .fs-log.log (успех/конфликт/ошибка);
-        # errlist   — пары, для которых os.rename упал с OSError (реальный сбой);
+        # errors   — пары, для которых os.rename упал с OSError (реальный сбой);
         # conflicts — число пропусков из-за занятого целевого имени (безопасно).
         self.renames: list[tuple[Path, Path]] = []
         self.planned: list[tuple[Path, Path]] = []
         self.actions: list[str] = []
-        self.errlist: list[tuple[Path, Path]] = []
+        self.errors: list[tuple[Path, Path]] = []
         self.conflicts = 0
 
     @staticmethod
@@ -36,7 +36,7 @@ class FsNormalizer:
         return name.startswith(".")
 
     def _skip(self, path: Path, root: Path, is_dir: bool) -> bool:
-        """Пропустить ли объект: совпал ли его путь (ОТНОСИТЕЛЬНО root) с .fs-nrm.
+        """Пропустить ли объект: совпал ли его путь (ОТНОСИТЕЛЬНО root) с .fs-normalizer.
 
         Override-правила (`!`) учитываются движком pathspec по порядку строк
         (выигрывает последняя совпавшая), поэтому здесь достаточно одного вызова.
@@ -51,19 +51,19 @@ class FsNormalizer:
         # заходим во все нескрытые каталоги, а skip/normalize решаем по объекту.
         probe = self.ignorer is not None and self.ignorer.has_overrides()
         items: list[Path] = []
-        for dirpath, foldnames, filenames in os.walk(root, topdown=True, followlinks=False):
+        for dirpath, folder_names, filenames in os.walk(root, topdown=True, followlinks=False):
             base = Path(dirpath)
-            kept_folds: list[str] = []
-            for name in foldnames:
+            kept_folders: list[str] = []
+            for name in folder_names:
                 if self._hidden(name):
                     continue                          # скрытые не обходим
                 skip = self._skip(base / name, root, is_dir=True)
                 if skip and not probe:
                     continue                          # обрезаем исключённое поддерево
-                kept_folds.append(name)               # заходим внутрь
+                kept_folders.append(name)               # заходим внутрь
                 if not skip:
                     items.append(base / name)
-            foldnames[:] = kept_folds
+            folder_names[:] = kept_folders
             for name in filenames:
                 if self._hidden(name):
                     continue
@@ -72,7 +72,7 @@ class FsNormalizer:
                 if not self._skip(base / name, root, is_dir=False):
                     items.append(base / name)
         # Корневой каталог не добавляется (берём только его содержимое) -> не переименовывается.
-        # Сам .fs-nrm лежит в корне (имя на `.`) -> отсекается `_hidden` выше: не
+        # Сам .fs-normalizer лежит в корне (имя на `.`) -> отсекается `_hidden` выше: не
         # нормализуется и не попадает в матчинг, отдельной защиты не требует. Фильтр из
         # --config с видимым именем защищается отдельно (`config_path` выше).
         return items
@@ -90,53 +90,55 @@ class FsNormalizer:
         items.sort(key=lambda p: len(p.parts), reverse=True)
         # Списки/счётчики сбрасываются на каждом вызове. В renames — только успешные
         # os.rename (для журнала .fs-log.log); ошибки и конфликты туда не попадают, они
-        # учитываются отдельно (errlist/conflicts) и тоже входят в общий skipped.
+        # учитываются отдельно (errors/conflicts) и тоже входят в общий skipped.
         self.renames = []
         self.planned = []
         self.actions = []
-        self.errlist = []
+        self.errors = []
         self.conflicts = 0
         renamed = 0
         skipped = 0
-        for srcp in items:
-            if not srcp.exists():
+        for source_path in items:
+            if not source_path.exists():
                 skipped = skipped + 1
                 continue
-            name = self.normalizer.normalize(srcp.name, srcp.is_dir())
-            if name == srcp.name:
+            name = self.normalizer.normalize(source_path.name, source_path.is_dir())
+            if name == source_path.name:
                 continue
-            dest = srcp.parent / name
-            case = srcp.name.casefold() == dest.name.casefold()
-            src_rel = srcp.relative_to(root)
-            dst_rel = dest.relative_to(root)
+            target = source_path.parent / name
+            case = source_path.name.casefold() == target.name.casefold()
+            source_rel = source_path.relative_to(root)
+            target_rel = target.relative_to(root)
             try:
-                # Конфликт — это занятость dest ДРУГИМ объектом. При case-only
-                # переименовании на регистронезависимой ФС dest.exists() истинно,
-                # но указывает на сам srcp (samefile), и конфликтом не является.
-                if dest.exists() and not srcp.samefile(dest):
+                # Конфликт — это занятость target ДРУГИМ объектом. При case-only
+                # переименовании на регистронезависимой ФС target.exists() истинно,
+                # но указывает на сам source_path (samefile), и конфликтом не является.
+                if target.exists() and not source_path.samefile(target):
                     self.conflicts = self.conflicts + 1
-                    self.actions.append(f"(КОНФЛИКТ) {src_rel.as_posix()} -> {dst_rel.as_posix()}")
+                    self.actions.append(
+                        f"(КОНФЛИКТ) {source_rel.as_posix()} -> {target_rel.as_posix()}"
+                    )
                     skipped = skipped + 1
                     continue
                 if dry_run:
-                    self.planned.append((src_rel, dst_rel))
-                    self.actions.append(f"{src_rel.as_posix()} -> {dst_rel.as_posix()}")
+                    self.planned.append((source_rel, target_rel))
+                    self.actions.append(f"{source_rel.as_posix()} -> {target_rel.as_posix()}")
                     renamed = renamed + 1
                     continue
                 if case:
                     # На регистронезависимых ФС (Windows) — через временное имя.
-                    temp = dest.parent / f".__normtmp_{uuid.uuid4().hex}"
-                    os.rename(srcp, temp)
-                    os.rename(temp, dest)
+                    temp = target.parent / f".__normtmp_{uuid.uuid4().hex}"
+                    os.rename(source_path, temp)
+                    os.rename(temp, target)
                 else:
-                    os.rename(srcp, dest)
-                self.renames.append((src_rel, dst_rel))
-                self.actions.append(f"{src_rel.as_posix()} -> {dst_rel.as_posix()}")
+                    os.rename(source_path, target)
+                self.renames.append((source_rel, target_rel))
+                self.actions.append(f"{source_rel.as_posix()} -> {target_rel.as_posix()}")
                 renamed = renamed + 1
             except OSError as exc:
-                self.errlist.append((src_rel, dst_rel))
+                self.errors.append((source_rel, target_rel))
                 self.actions.append(
-                    f"(ОШИБКА) {src_rel.as_posix()} -> {dst_rel.as_posix()}: {exc}"
+                    f"(ОШИБКА) {source_rel.as_posix()} -> {target_rel.as_posix()}: {exc}"
                 )
                 skipped = skipped + 1
         return renamed, skipped

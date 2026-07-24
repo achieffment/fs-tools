@@ -58,7 +58,7 @@ def test_missing_fs_rule(
     """Проверяет сценарий: missing fs rule."""
     code = _run(monkeypatch, str(tmp_path))
     assert code == 1
-    assert ".fs-chk" in capsys.readouterr().err
+    assert ".fs-checker" in capsys.readouterr().err
 
 
 def test_no_violations_returns_zero(
@@ -68,7 +68,7 @@ def test_no_violations_returns_zero(
 ) -> None:
     """Проверяет сценарий: no violations returns zero."""
     root = make_tree(["Activities/Web/Projects/"])
-    (root / ".fs-chk").write_text("/Activities/Web/Projects\n", encoding="utf-8")
+    (root / ".fs-checker").write_text("/Activities/Web/Projects\n", encoding="utf-8")
     code = _run(monkeypatch, str(root))
     out = capsys.readouterr().out
     assert code == 0
@@ -82,7 +82,7 @@ def test_violations_return_two(
 ) -> None:
     """Проверяет сценарий: violations return two."""
     root = make_tree(["Activities/Web/"])
-    (root / ".fs-chk").write_text("/Activities/Web/Projects\n", encoding="utf-8")
+    (root / ".fs-checker").write_text("/Activities/Web/Projects\n", encoding="utf-8")
     code = _run(monkeypatch, str(root))
     out = capsys.readouterr().out
     assert code == 2
@@ -100,7 +100,7 @@ def test_argument_bypasses_picker(
 ) -> None:
     """Проверяет сценарий: argument bypasses picker."""
     root = make_tree(["Activities/Web/Projects/"])
-    (root / ".fs-chk").write_text("/Activities/Web/Projects\n", encoding="utf-8")
+    (root / ".fs-checker").write_text("/Activities/Web/Projects\n", encoding="utf-8")
 
     def _boom(*a: object, **k: object) -> str:
         """Вспомогательная функция для теста."""
@@ -120,8 +120,8 @@ def test_config_flag_uses_named_file_and_its_dir_as_root(
 ) -> None:
     """--config задаёт файл правил с произвольным именем; корень = его каталог."""
     root = make_tree(["Activities/Web/Projects/"])
-    cfg = root / "prod.fs-chk"
-    cfg.write_text("/Activities/Web/Projects\n", encoding="utf-8")
+    config_file = root / "prod.fs-checker"
+    config_file.write_text("/Activities/Web/Projects\n", encoding="utf-8")
 
     def _boom(*a: object, **k: object) -> str:
         """Вспомогательная функция для теста."""
@@ -129,7 +129,7 @@ def test_config_flag_uses_named_file_and_its_dir_as_root(
 
     monkeypatch.setattr("fs_tools.shared.cli.pick_directory", _boom)
     monkeypatch.setattr(runner, "send_webhook", lambda text: True)
-    code = runner.main(["--config", str(cfg)])
+    code = runner.main(["--config", str(config_file)])
     assert code == 0
     assert "Статус: ok. Все требуемые пути на месте." in capsys.readouterr().out
 
@@ -140,7 +140,7 @@ def test_missing_writes_log_and_sends_webhook(
 ) -> None:
     """Проверяет сценарий: missing writes log and sends webhook."""
     root = make_tree(["Activities/Web/"])
-    (root / ".fs-chk").write_text("/Activities/Web/Projects\n", encoding="utf-8")
+    (root / ".fs-checker").write_text("/Activities/Web/Projects\n", encoding="utf-8")
     sent: list[str] = []
     monkeypatch.setattr("fs_tools.shared.cli.pick_directory", lambda *a, **k: str(root))
     monkeypatch.setattr(runner, "send_webhook", lambda text: bool(sent.append(text)) or True)
@@ -160,7 +160,7 @@ def test_scan_failure_writes_error_log_and_sends_webhook(
 ) -> None:
     """Сбой scandir в **-обходе -> код 2, (ОШИБКА) в .fs-log.log, веб-хук отправлен."""
     root = make_tree(["P/Blocked/_Archive/proj/Back/"])
-    (root / ".fs-chk").write_text("/P/**/_Archive/*/Back\n", encoding="utf-8")
+    (root / ".fs-checker").write_text("/P/**/_Archive/*/Back\n", encoding="utf-8")
     blocked = root / "P" / "Blocked"
     blocked.chmod(0o000)
     sent: list[str] = []
@@ -185,7 +185,7 @@ def test_no_violations_logs_empty_result_no_webhook(
 ) -> None:
     """Проверяет сценарий: no violations logs empty result no webhook."""
     root = make_tree(["Activities/Web/Projects/"])
-    (root / ".fs-chk").write_text("/Activities/Web/Projects\n", encoding="utf-8")
+    (root / ".fs-checker").write_text("/Activities/Web/Projects\n", encoding="utf-8")
     sent: list[str] = []
     monkeypatch.setattr("fs_tools.shared.cli.pick_directory", lambda *a, **k: str(root))
     monkeypatch.setattr(runner, "send_webhook", lambda text: bool(sent.append(text)) or True)

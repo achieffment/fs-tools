@@ -1,7 +1,7 @@
 # examples/schemer — тестовое дерево для проверки схемы базы знаний
 
 Песочница для ручного прогона проверки схемы (`fs-schemer`). Проверяемый корень —
-[`Warehouse/`](Warehouse/), а конфиг [`.fs-sch.toml`](.fs-sch.toml) лежит рядом с
+[`Warehouse/`](Warehouse/), а конфиг [`.fs-schemer.toml`](.fs-schemer.toml) лежит рядом с
 этим `README.md`, **вне** `Warehouse/` — демонстрирует `[defaults].apply_root`
 (см. [`scheme-format.md`](../../.claude/rules/scheme-format.md)): утилите передаётся
 `examples/schemer` (там читается конфиг), а `apply_root = "Warehouse"`
@@ -10,7 +10,7 @@ F15 для него не встаёт вовсе (в отличие от пре�
 скрытость точки).
 
 Дерево воспроизводит один тематический узел `Warehouse/Code` со всеми восемью
-группами `.fs-sch.toml` (`_Knowledges`, `_Commands`, `_Blueprints`,
+группами `.fs-schemer.toml` (`_Knowledges`, `_Commands`, `_Blueprints`,
 `_Resources`, `_Archive`, `Learn`, `Knowledges`, `_Inf`) и содержит **намеренные**
 нарушения, покрывающие все категории F1–F15 плюс обе стороны `strict`:
 
@@ -79,7 +79,7 @@ bin/scheme.bat        # Windows
 
 ## Файл конфигурации
 
-[`.fs-sch.toml`](.fs-sch.toml) демонстрирует полный формат (см.
+[`.fs-schemer.toml`](.fs-schemer.toml) демонстрирует полный формат (см.
 [`scheme-format.md`](../../.claude/rules/scheme-format.md)): `[defaults].apply_root =
 "Warehouse"` (конфиг и проверяемое дерево разнесены), `[defaults].check_loose_files`
 оставлен по умолчанию (`true` — F15 активна, на ней держится кейс `loose_file`),
@@ -152,7 +152,7 @@ bin/scheme.bat        # Windows
   подходит под фильтр, поэтому вообще не читается: без фильтра тот же файл дал бы
   ложный `read_error` (именно этот сценарий и мотивировал появление
   `extensions`/`exclude_extensions`, см. [`scheme-format.md`](../../.claude/rules/scheme-format.md));
-- `.fs-sch.toml` — вообще не участвует в обходе: он лежит вне проверяемого
+- `.fs-schemer.toml` — вообще не участвует в обходе: он лежит вне проверяемого
   корня `Warehouse/` (в `examples/schemer/`, рядом с этим `README.md`).
 
 Чтобы увидеть «нарушений нет» (код возврата `0`), исправьте перечисленные пункты

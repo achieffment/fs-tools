@@ -24,12 +24,12 @@ paths:
 | Формат записи `.fs-log.log`                                                       | `shared/log.py`, режимные `*/log.py`                                                                                                                                | `tests/shared/test_log.py`, `tests/*/test_log.py`, [`cross-platform-safety.md`](cross-platform-safety.md)                                              |
 | Новый CLI-флаг режима                                                             | `*/cli_args.py`, `_build_parser()` в `runner.py`                                                                                                                    | раздел «Локальный шаблон runner-парсеров»                                                                                                              |
 | Симметрия normalizer/checker (`engine.py`, `Fs*`)                                 | `normalizer/engine.py`, `checker/engine.py`                                                                                                                         | раздел «Распределение по пакетам», [`naming-symmetry.md`](naming-symmetry.md)                                                                          |
-| Фильтр `.fs-nrm`                                                                  | `normalizer/ignore.py`                                                                                                                                              | [`path-matching.md`](path-matching.md), `tests/normalizer/test_ignore.py`                                                                              |
-| Семантика `.fs-chk`                                                               | `checker/rule.py`, `checker/engine.py`                                                                                                                              | [`rule-matching.md`](rule-matching.md)                                                                                                                 |
-| Формат `.fs-syn.toml`                                                             | `syncher/config.py`                                                                                                                                                 | [`config-format.md`](config-format.md)                                                                                                                 |
+| Фильтр `.fs-normalizer`                                                           | `normalizer/ignore.py`                                                                                                                                              | [`path-matching.md`](path-matching.md), `tests/normalizer/test_ignore.py`                                                                              |
+| Семантика `.fs-checker`                                                           | `checker/rule.py`, `checker/engine.py`                                                                                                                              | [`rule-matching.md`](rule-matching.md)                                                                                                                 |
+| Формат `.fs-syncher.toml`                                                         | `syncher/config.py`                                                                                                                                                 | [`config-format.md`](config-format.md)                                                                                                                 |
 | Трансляция include/exclude → rsync                                                | `syncher/ignore.py`                                                                                                                                                 | [`rsync-mapping.md`](rsync-mapping.md)                                                                                                                 |
 | Логика offload (`[[backup]]`)                                                     | `syncher/offload.py`                                                                                                                                                | [`offload-safety.md`](offload-safety.md)                                                                                                               |
-| Формат `.fs-sch.toml` / модель групп                                              | `schemer/config.py`                                                                                                                                                 | [`scheme-format.md`](scheme-format.md)                                                                                                                 |
+| Формат `.fs-schemer.toml` / модель групп                                          | `schemer/config.py`                                                                                                                                                 | [`scheme-format.md`](scheme-format.md)                                                                                                                 |
 | Модель движка `schemer` (F1–F15)                                                  | `schemer/engine.py`                                                                                                                                                 | [`scheme-format.md`](scheme-format.md)                                                                                                                 |
 | Новое/удалённое правило Cursor/Claude                                             | `tests/shared/test_rules_consistency.py`                                                                                                                            | [`rules-sync.md`](rules-sync.md) — карта соответствия (обе версии); `AGENTS.md`/`CLAUDE.md`                                                            |
 
@@ -55,29 +55,29 @@ paths:
   переименовывает.
 - `normalizer/` — единое объявление CLI-флагов normalizer (`cli_args.py`), правила
   (`rules/`), конвейер (`name.py`, `build_normalizer`), обход и переименование
-  (`engine.py`, класс `FsNormalizer`), фильтр `.fs-nrm` (`ignore.py`), обёртка
+  (`engine.py`, класс `FsNormalizer`), фильтр `.fs-normalizer` (`ignore.py`), обёртка
   журнала (`log.py`, `write_fs_log`), точка входа (`runner.py`). Новое правило
   регистрируется в `build_normalizer()` и
   ре-экспортируется в `rules/__init__.py` и `normalizer/__init__.py` (`__all__`).
-- `checker/` — разбор `.fs-chk` (`rule.py`), разворачивание и сбор нарушений
+- `checker/` — разбор `.fs-checker` (`rule.py`), разворачивание и сбор нарушений
   (`engine.py`, класс `FsChecker`), отчёт (`report.py`), веб-хук (`notify.py`,
-  обёртка над `shared.notify` с ключами `FSCHK_*`),
+  обёртка над `shared.notify` с ключами `FSCHECKER_*`),
   обёртка журнала (`log.py`), точка входа (`runner.py`).
 - `syncher/` — единое объявление CLI-флагов sync (`cli_args.py`), чтение/валидация
-  `.fs-syn.toml` (`config.py`, `tomllib`), трансляция include/exclude в фильтры rsync
+  `.fs-syncher.toml` (`config.py`, `tomllib`), трансляция include/exclude в фильтры rsync
   (`ignore.py`), сборка/запуск rsync и delete-guard (`rsync.py`), offload
   (`offload.py`), отчёт (`report.py`), веб-хук (`notify.py`, обёртка над
-  `shared.notify` с ключами `FSSYN_*`), обёртка журнала (`log.py`), точка входа
+  `shared.notify` с ключами `FSSYNCHER_*`), обёртка журнала (`log.py`), точка входа
   (`runner.py`).
-- `schemer/` — чтение/валидация `.fs-sch.toml` (`config.py`, `tomllib`), read-only
+- `schemer/` — чтение/валидация `.fs-schemer.toml` (`config.py`, `tomllib`), read-only
   обход и сбор нарушений (`engine.py`, класс `FsSchemer`), отчёт (`report.py`),
-  веб-хук (`notify.py`, обёртка над `shared.notify` с ключами `FSSCH_*`), обёртка
+  веб-хук (`notify.py`, обёртка над `shared.notify` с ключами `FSSCHEMER_*`), обёртка
   журнала (`log.py`), точка входа (`runner.py`). Флагов режима, кроме `path`, нет —
   `_build_parser()` не заводится (см. `runner.py`, шаблон как у `checker`).
 
 Симметрия normalizer/checker/schemer намеренная: ядро каждого — `engine.py` с классом
 `Fs*` (`FsNormalizer` / `FsChecker` / `FsSchemer`); локальная переменная инстанса в
-`runner.run` — `fsnm` / `fsch` / `fssm`. Сохраняй это соответствие при правках. Режим
+`runner.run` — `normalizer` / `checker` / `schemer`. Сохраняй это соответствие при правках. Режим
 `syncher` **несимметричен**: у него нет `engine.py`/`Fs*`-класса и нет `safety.py`
 (структура — функциональная: `cli_args`/`config`/`ignore`/`rsync`/`offload`/`report`,
 конвейер собирается в `runner.run`).
@@ -122,7 +122,7 @@ paths:
   - schemer: `fs-schemer - выполнен с ошибкой.`.
 - Отправка webhook остаётся fire-and-forget и не влияет на код возврата.
 - checker отправляет webhook при наличии нарушений (`missing` не пуст) или ошибок
-  сканирования (`errlist` не пуст).
+  сканирования (`errors` не пуст).
 - syncher отправляет webhook только в production-прогоне и только при
   наихудшем коде `2` или `3`.
 - schemer отправляет webhook только при наличии нарушений (симметрично checker).

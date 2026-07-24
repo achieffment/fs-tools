@@ -15,8 +15,8 @@ def format_report(
     lines = [f"Каталог: {root}"]
     mode = "dry-run" if dry_run else "production"
     lines.append(f"Режим: {mode}")
-    errcnt = len(result.errlist)
-    if errcnt:
+    error_count = len(result.errors)
+    if error_count:
         status = "error. Нормализация завершена с ошибками."
     elif result.conflicts:
         status = "warn. Нормализация завершена с конфликтами."
@@ -25,6 +25,6 @@ def format_report(
     lines.append(f"Статус: {status}")
     lines.append(
         f"Сводка: переименовано: {renamed}; пропущено: {skipped}; "
-        f"конфликты: {result.conflicts}; ошибки: {errcnt}."
+        f"конфликты: {result.conflicts}; ошибки: {error_count}."
     )
     return "\n".join(lines)

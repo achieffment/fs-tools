@@ -8,9 +8,9 @@ from fs_tools.checker import FS_LOG, write_fs_log
 def test_write_fs_log_lists_missing_paths(tmp_path: Path) -> None:
     """Проверяет сценарий: write fs log lists missing paths."""
     when = datetime(2026, 6, 14, 9, 0, 0)
-    lpath = write_fs_log(tmp_path, ["Activities/Web/Projects"], when=when)
-    assert lpath == tmp_path / FS_LOG
-    text = lpath.read_text(encoding="utf-8")
+    log_path = write_fs_log(tmp_path, ["Activities/Web/Projects"], when=when)
+    assert log_path == tmp_path / FS_LOG
+    text = log_path.read_text(encoding="utf-8")
     assert "Инструмент: checker" in text
     assert "Режим: production" in text
     assert "Результат:" in text

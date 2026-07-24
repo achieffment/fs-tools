@@ -17,8 +17,8 @@ def _claude_md_order(text: str) -> list[str]:
 
 
 def _agents_md_order(text: str) -> list[str]:
-    rx = rf"^\| \[{_NAME_RX}\.mdc\]\(\.cursor/rules/({_NAME_RX})\.mdc\)"
-    return re.findall(rx, text, re.MULTILINE)
+    regex = rf"^\| \[{_NAME_RX}\.mdc\]\(\.cursor/rules/({_NAME_RX})\.mdc\)"
+    return re.findall(regex, text, re.MULTILINE)
 
 
 def _rules_sync_order(text: str) -> list[str]:

@@ -15,6 +15,6 @@ DEMO_TREE = [
 
 
 @pytest.fixture()
-def nn() -> NameNormalizer:
-    """Выполняет шаг: nn."""
+def name_normalizer() -> NameNormalizer:
+    """Выполняет шаг: name_normalizer."""
     return build_normalizer()

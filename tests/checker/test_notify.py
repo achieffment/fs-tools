@@ -9,8 +9,8 @@ from .notify_contract import assert_notify_contract
 
 def test_env_keys_constants() -> None:
     """Проверяет имена env-ключей checker."""
-    assert notify.URL_KEY == "FSCHK_WEBHOOK_URL"
-    assert notify.TOK_KEY == "FSCHK_WEBHOOK_TOK"
+    assert notify.URL_KEY == "FSCHECKER_WEBHOOK_URL"
+    assert notify.TOKEN_KEY == "FSCHECKER_WEBHOOK_TOKEN"
 
 
 def test_load_webhook_config_delegates(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -18,8 +18,8 @@ def test_load_webhook_config_delegates(monkeypatch: pytest.MonkeyPatch) -> None:
     assert_notify_contract(
         monkeypatch,
         notify,
-        url_key="FSCHK_WEBHOOK_URL",
-        tok_key="FSCHK_WEBHOOK_TOK",
+        url_key="FSCHECKER_WEBHOOK_URL",
+        token_key="FSCHECKER_WEBHOOK_TOKEN",
         logger_name="fs_tools.checker.notify",
     )
 
@@ -29,7 +29,7 @@ def test_send_webhook_delegates(monkeypatch: pytest.MonkeyPatch) -> None:
     assert_notify_contract(
         monkeypatch,
         notify,
-        url_key="FSCHK_WEBHOOK_URL",
-        tok_key="FSCHK_WEBHOOK_TOK",
+        url_key="FSCHECKER_WEBHOOK_URL",
+        token_key="FSCHECKER_WEBHOOK_TOKEN",
         logger_name="fs_tools.checker.notify",
     )

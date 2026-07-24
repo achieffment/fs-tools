@@ -1,4 +1,4 @@
-"""Чтение и валидация .fs-syn.toml: модель профилей [[sync]] и [[backup]].
+"""Чтение и валидация .fs-syncher.toml: модель профилей [[sync]] и [[backup]].
 
 TOML разбирается стандартным `tomllib` (есть в stdlib на Python 3.11+). Значения из
 секции [defaults] применяются к каждому профилю, поля профиля их переопределяют. Любое
@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-CONFIG_NAME = ".fs-syn.toml"
+CONFIG_NAME = ".fs-syncher.toml"
 
 _AFTER_PUSH = ("delete", "archive", "nothing")
 
@@ -21,7 +21,7 @@ _DEFAULT_DELETE_THRESHOLD_PCT = 25.0
 
 
 class ConfigError(Exception):
-    """Ошибка чтения или валидации .fs-syn.toml (код возврата 1)."""
+    """Ошибка чтения или валидации .fs-syncher.toml (код возврата 1)."""
 
 
 @dataclass
@@ -56,20 +56,20 @@ class Profile:
     verify: bool = True
     backup_path: Path | None = None
     # Имя активного файла конфига из --config (произвольное) — исключается из передачи
-    # наравне с `.fs-syn.toml`; None → стандартное имя, уже в списке артефактов.
+    # наравне с `.fs-syncher.toml`; None → стандартное имя, уже в списке артефактов.
     config_name: str | None = None
 
 
 @dataclass
 class Config:
-    """Разобранный .fs-syn.toml: каталог-корень и упорядоченный список профилей."""
+    """Разобранный .fs-syncher.toml: каталог-корень и упорядоченный список профилей."""
 
     root: Path
-    roll: list[Profile]
+    profiles: list[Profile]
 
     def by_name(self, name: str) -> Profile | None:
         """Найти профиль по имени или вернуть None, если его нет."""
-        for profile in self.roll:
+        for profile in self.profiles:
             if profile.name == name:
                 return profile
         return None
@@ -107,10 +107,10 @@ def _as_float(value: Any, profile: str, field_name: str) -> float:
 
 def _validate_chmod(value: str, profile: str) -> str:
     """chmod: непустая строка в синтаксисе rsync --chmod."""
-    bare = value.strip()
-    if not bare:
+    stripped = value.strip()
+    if not stripped:
         raise ConfigError(f"профиль «{profile}»: поле «chmod» не должно быть пустым")
-    return bare
+    return stripped
 
 
 def _validate_remote_root(remote_root: str, profile: str) -> None:
@@ -136,11 +136,11 @@ def split_target(target_root: str) -> tuple[bool, str | None, str]:
     """
     if len(target_root) >= 3 and target_root[1] == ":" and target_root[2] in ("/", "\\"):
         return False, None, target_root
-    sep = target_root.find(":")
-    slh = target_root.find("/")
-    if sep > 0 and (slh == -1 or sep < slh):
-        host = target_root[:sep]
-        path = target_root[sep + 1:]
+    colon_index = target_root.find(":")
+    slash_index = target_root.find("/")
+    if colon_index > 0 and (slash_index == -1 or colon_index < slash_index):
+        host = target_root[:colon_index]
+        path = target_root[colon_index + 1:]
         return True, host, path
     return False, None, target_root
 
@@ -152,42 +152,42 @@ def is_ssh_target(target_root: str) -> bool:
 
 def _build_profile(
     kind: str,
-    bare: dict[str, Any],
+    entry: dict[str, Any],
     defaults: dict[str, Any],
     root: Path,
     config_name: str | None,
 ) -> Profile:
-    name = bare.get("name")
+    name = entry.get("name")
     if not isinstance(name, str) or not name.strip():
         raise ConfigError(f"профиль [[{kind}]]: обязательное поле «name» отсутствует или пустое")
 
     def pick(key: str) -> Any:
-        return bare[key] if key in bare else defaults.get(key)
+        return entry[key] if key in entry else defaults.get(key)
 
-    source_bare = pick("local_root")
-    if not isinstance(source_bare, str) or not source_bare.strip():
+    source_value = pick("local_root")
+    if not isinstance(source_value, str) or not source_value.strip():
         raise ConfigError(f"профиль «{name}»: обязательное поле «local_root» отсутствует")
-    source_path = Path(source_bare).expanduser()
+    source_path = Path(source_value).expanduser()
     if not source_path.is_absolute():
         source_path = root / source_path
     source_path = source_path.resolve()
     if not source_path.is_dir():
         raise ConfigError(f"профиль «{name}»: «local_root» не существует: {source_path}")
 
-    target_bare = pick("remote_root")
-    if not isinstance(target_bare, str):
+    target_value = pick("remote_root")
+    if not isinstance(target_value, str):
         raise ConfigError(f"профиль «{name}»: обязательное поле «remote_root» отсутствует")
-    _validate_remote_root(target_bare, name)
+    _validate_remote_root(target_value, name)
     # Локальный remote_root отсчитывается от каталога конфига (как local_root), а не
     # от cwd процесса; SSH-цель остаётся как есть. Приёмник может не существовать —
     # resolve(strict) не применяем, rsync создаст его при передаче.
-    if not is_ssh_target(target_bare):
-        target_resolved = Path(target_bare).expanduser()
+    if not is_ssh_target(target_value):
+        target_resolved = Path(target_value).expanduser()
         if not target_resolved.is_absolute():
             target_resolved = root / target_resolved
         target_path = target_resolved.as_posix()
     else:
-        target_path = target_bare
+        target_path = target_value
 
     profile = Profile(name=name, kind=kind, source_path=source_path, target_path=target_path)
     profile.delete = kind == "sync"
@@ -235,8 +235,8 @@ def _build_profile(
         if (val := pick("verify")) is not None:
             profile.verify = _as_bool(val, name, "verify")
         if (val := pick("archive_dir")) is not None:
-            backup_bare = _as_str(val, name, "archive_dir")
-            backup_path = Path(backup_bare).expanduser()
+            backup_value = _as_str(val, name, "archive_dir")
+            backup_path = Path(backup_value).expanduser()
             if not backup_path.is_absolute():
                 backup_path = root / backup_path
             profile.backup_path = backup_path
@@ -244,7 +244,7 @@ def _build_profile(
 
 
 def parse_config(text: str, root: Path, *, config_name: str | None = None) -> Config:
-    """Разобрать содержимое .fs-syn.toml в модель профилей (без чтения файла).
+    """Разобрать содержимое .fs-syncher.toml в модель профилей (без чтения файла).
 
     `config_name` — имя активного конфига из `--config`; прокидывается в каждый профиль,
     чтобы кастомно названный конфиг исключался из передачи (см. `Profile.config_name`).
@@ -258,33 +258,33 @@ def parse_config(text: str, root: Path, *, config_name: str | None = None) -> Co
     if not isinstance(defaults, dict):
         raise ConfigError("секция [defaults] должна быть таблицей")
 
-    roll: list[Profile] = []
+    profiles: list[Profile] = []
     for kind in ("sync", "backup"):
         entries = data.get(kind, [])
         if not isinstance(entries, list):
             raise ConfigError(f"секция [[{kind}]] должна быть массивом таблиц")
-        for bare in entries:
-            if not isinstance(bare, dict):
+        for entry in entries:
+            if not isinstance(entry, dict):
                 raise ConfigError(f"секция [[{kind}]] должна быть массивом таблиц")
-            roll.append(_build_profile(kind, bare, defaults, root, config_name))
+            profiles.append(_build_profile(kind, entry, defaults, root, config_name))
 
-    if not roll:
+    if not profiles:
         raise ConfigError(f"{CONFIG_NAME}: не найдено ни одного профиля [[sync]]/[[backup]]")
 
     seen: set[str] = set()
-    for profile in roll:
+    for profile in profiles:
         if profile.name in seen:
             raise ConfigError(f"имя профиля «{profile.name}» не уникально")
         seen.add(profile.name)
 
-    return Config(root=root, roll=roll)
+    return Config(root=root, profiles=profiles)
 
 
 def load_config(root: Path, *, config_path: Path | None = None) -> Config:
     """Прочитать конфиг синхронизации и разобрать его. Нет файла → ConfigError.
 
     `config_path` задан (пришёл из `--config`) → читается именно этот файл с
-    произвольным именем; иначе — `root/.fs-syn.toml` (текущее поведение). Относительные
+    произвольным именем; иначе — `root/.fs-syncher.toml` (текущее поведение). Относительные
     `local_root`/`remote_root` в обоих случаях отсчитываются от `root` (каталога конфига).
     """
     path = config_path if config_path is not None else root / CONFIG_NAME

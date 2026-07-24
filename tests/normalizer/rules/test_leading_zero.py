@@ -5,7 +5,7 @@ from fs_tools.normalizer.rules import LeadingZeroRule
 
 
 @pytest.mark.parametrize(
-    "bare, expected",
+    "raw, expected",
     [
         ("1_file", "01_file"),
         ("file_5", "file_05"),
@@ -17,13 +17,13 @@ from fs_tools.normalizer.rules import LeadingZeroRule
         ("12", "12"),          # уже двузначное
     ],
 )
-def test_leading_zero(bare, expected):
+def test_leading_zero(raw, expected):
     """Проверяет сценарий: leading zero."""
-    assert LeadingZeroRule().apply(bare, is_dir=False) == expected
+    assert LeadingZeroRule().apply(raw, is_dir=False) == expected
 
 
 @pytest.mark.parametrize(
-    "bare, expected",
+    "raw, expected",
     [
         ("том 5!", "tom-05"),
         ("report 5!", "report-05"),
@@ -32,11 +32,11 @@ def test_leading_zero(bare, expected):
         ("3,", "03"),
     ],
 )
-def test_leading_zero_after_trim_edge(nn, bare, expected):
+def test_leading_zero_after_trim_edge(name_normalizer, raw, expected):
     # LeadingZeroRule идёт ПОСЛЕ TrimEdgeRule: кромочный «мусор» рядом с одиночной
     # цифрой ('5!', '5.') не мешает поставить ведущий ноль за один проход. Иначе
     # на втором прогоне (мусор уже срезан) '5' -> '05' — нарушение идемпотентности.
     """Проверяет сценарий: leading zero after trim edge."""
-    once = nn.normalize(bare, is_dir=False)
+    once = name_normalizer.normalize(raw, is_dir=False)
     assert once == expected
-    assert nn.normalize(once, is_dir=False) == once
+    assert name_normalizer.normalize(once, is_dir=False) == once

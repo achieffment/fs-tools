@@ -23,7 +23,7 @@ RSYNC = "rsync"
 class RsyncOutcome:
     """Итог одного запуска rsync: переданные/удалённые объекты и код возврата."""
 
-    rc: int
+    returncode: int
     sent: list[str] = field(default_factory=list)
     deleted: list[str] = field(default_factory=list)
     stdout: str = ""
@@ -32,7 +32,7 @@ class RsyncOutcome:
     @property
     def ok(self) -> bool:
         """True, когда rsync вернул код 0."""
-        return self.rc == 0
+        return self.returncode == 0
 
 
 @dataclass
@@ -47,7 +47,7 @@ class DeletePlan:
         """Количество объектов, которые dry-run пометил на удаление."""
         return len(self.to_delete)
 
-    def pct(self) -> float:
+    def percent(self) -> float:
         """Доля удаляемых объектов от общего количества на приёмнике."""
         if self.remote_total <= 0:
             return 0.0
@@ -55,7 +55,7 @@ class DeletePlan:
 
     def blocked(self, threshold: int, threshold_pct: float) -> bool:
         """Превышен ли любой из порогов (по количеству или по доле)."""
-        return self.count > threshold or self.pct() > threshold_pct
+        return self.count > threshold or self.percent() > threshold_pct
 
 
 def rsync_available() -> bool:
@@ -80,24 +80,30 @@ def _local_rsync_path(path: str) -> str:
     поэтому для локальных аргументов переводим его в `/cygdrive/e/...`.
     На обычных POSIX-путях значение возвращается как есть.
     """
-    bare = path.replace("\\", "/")
-    if len(bare) >= 3 and bare[1] == ":" and bare[2] == "/" and bare[0].isalpha():
-        disk = bare[0].lower()
-        tail = bare[3:].lstrip("/")
+    normalized = path.replace("\\", "/")
+    is_windows_drive = (
+        len(normalized) >= 3
+        and normalized[1] == ":"
+        and normalized[2] == "/"
+        and normalized[0].isalpha()
+    )
+    if is_windows_drive:
+        disk = normalized[0].lower()
+        tail = normalized[3:].lstrip("/")
         if tail:
             return f"/cygdrive/{disk}/{tail}"
         return f"/cygdrive/{disk}"
-    return bare
+    return normalized
 
 
 def _dest(target_path: str) -> str:
     """Путь-приёмник: завершающий `/`, чтобы синхронизировать содержимое в каталог."""
     is_ssh, host, path = split_target(target_path)
     if is_ssh and host is not None:
-        norm = path.rstrip("/") + "/"
-        return f"{host}:{norm}"
-    norm = _local_rsync_path(path).rstrip("/") + "/"
-    return norm
+        normalized = path.rstrip("/") + "/"
+        return f"{host}:{normalized}"
+    normalized = _local_rsync_path(path).rstrip("/") + "/"
+    return normalized
 
 
 def transfer_args(profile: Profile) -> list[str]:
@@ -129,7 +135,7 @@ def build_command(
     dry_run: bool,
     delete: bool,
 ) -> list[str]:
-    """Собрать аргументы запуска rsync (передача source/ → dest/) для профиля."""
+    """Собрать аргументы запуска rsync (передача source/ → target/) для профиля."""
     cmd = [RSYNC, "-a", "--itemize-changes", "--stats"]
     if delete:
         cmd.append("--delete")
@@ -146,7 +152,7 @@ def build_listing(endpoint: str, filters: list[str]) -> list[str]:
     """Команда `rsync --list-only` одной точки (источника ИЛИ приёмника).
 
     Перечисляет содержимое endpoint с учётом filters. Важно: `--list-only` с двумя
-    путями (src dst) листает ИСТОЧНИК, поэтому для подсчётов всегда передаём ровно
+    путями (source target) листает ИСТОЧНИК, поэтому для подсчётов всегда передаём ровно
     одну точку — ту, что хотим перечислить.
     """
     return [RSYNC, "-a", "--list-only", *filters, endpoint]
@@ -166,10 +172,10 @@ def parse_listing(stdout: str) -> list[tuple[str, bool]]:
         parts = line.split(None, 4)
         if len(parts) < 5:
             continue
-        perms, path = parts[0], parts[4]
+        permissions, path = parts[0], parts[4]
         if path == ".":
             continue
-        items.append((path.rstrip("/"), perms.startswith("d")))
+        items.append((path.rstrip("/"), permissions.startswith("d")))
     return items
 
 
@@ -191,8 +197,8 @@ def parse_itemized(stdout: str) -> tuple[list[str], list[str]]:
             if path:
                 deleted.append(path.rstrip("/"))
             continue
-        code, sep, path = line.partition(" ")
-        if not sep or len(code) < 2:
+        code, separator, path = line.partition(" ")
+        if not separator or len(code) < 2:
             continue
         if code[0] in "<>ch":
             if code[1] == "d":  # создание/изменение каталога — структурное
@@ -205,28 +211,28 @@ def parse_itemized(stdout: str) -> tuple[list[str], list[str]]:
 
 def run_rsync(cmd: list[str]) -> RsyncOutcome:
     """Запустить rsync и разобрать итог. Сетевые/прочие ошибки → ненулевой код."""
-    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
-    sent, deleted = parse_itemized(proc.stdout)
+    process = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    sent, deleted = parse_itemized(process.stdout)
     return RsyncOutcome(
-        rc=proc.returncode,
+        returncode=process.returncode,
         sent=sent,
         deleted=deleted,
-        stdout=proc.stdout,
-        stderr=proc.stderr,
+        stdout=process.stdout,
+        stderr=process.stderr,
     )
 
 
 def _run_listing(endpoint: str, filters: list[str]) -> list[tuple[str, bool]] | None:
     """Запустить `--list-only` и разобрать вывод; None при ошибке запуска/листинга."""
     try:
-        proc = subprocess.run(
+        process = subprocess.run(
             build_listing(endpoint, filters), capture_output=True, text=True, check=False
         )
     except OSError:
         return None
-    if proc.returncode != 0:
+    if process.returncode != 0:
         return None
-    return parse_listing(proc.stdout)
+    return parse_listing(process.stdout)
 
 
 def remote_object_count(profile: Profile) -> int:

@@ -73,8 +73,8 @@
   типа расхождений, которые ранее находились только вручную на разных
   прогонах аудита.
 - Проверить локальные naming-пары:
-  - `src_rel/dst_rel` в `normalizer/engine.py`;
-  - `map_norm_argument/add_norm_argument/norm_argv_from_namespace` в
+  - `source_rel/target_rel` в `normalizer/engine.py`;
+  - `normalizer_cli_args/add_normalizer_argument/normalizer_argv_from_namespace` в
     `fs_tools/cli.py`.
 - Проверить runner-паттерн режимов с флагами: используется
   `_build_parser()`, а одноразовый `path_help` не вынесен в отдельную
@@ -99,7 +99,7 @@
   - `fs-syncher - выполнен с ошибкой.`
   - `fs-schemer - выполнен с ошибкой.`
   - условия отправки (checker: при missing или ошибках сканирования
-    `**`-обхода (`errlist`); syncher: только production и код 2/3; schemer:
+    `**`-обхода (`errors`); syncher: только production и код 2/3; schemer:
     при наличии нарушений) согласованы в раннерах, тестах и документации.
 - Отсутствие необоснованных suppression-комментариев:
   - `# pylint: disable`

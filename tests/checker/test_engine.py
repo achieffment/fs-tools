@@ -9,8 +9,8 @@ from fs_tools.checker import FsChecker, load_fs_rule
 
 
 def _check(root: Path, rule_text: str) -> list[str]:
-    """Записывает .fs-chk в корень, прогоняет проверку, возвращает отсутствующие пути."""
-    (root / ".fs-chk").write_text(rule_text, encoding="utf-8")
+    """Записывает .fs-checker в корень, прогоняет проверку, возвращает отсутствующие пути."""
+    (root / ".fs-checker").write_text(rule_text, encoding="utf-8")
     return FsChecker(load_fs_rule(root)).check(root).missing
 
 
@@ -80,21 +80,21 @@ def test_double_star_hidden_branch_ignored(make_tree: Callable[[Iterable[str]], 
 
 
 @pytest.mark.skipif(os.name != "posix", reason="права каталога проверяются только на POSIX")
-def test_double_star_scan_failure_reported_as_errlist(
+def test_double_star_scan_failure_reported_as_errors(
     make_tree: Callable[[Iterable[str]], Path],
 ) -> None:
-    """OSError при scandir в **-обходе -> errlist, а не тихое «нет якорей»."""
+    """OSError при scandir в **-обходе -> errors, а не тихое «нет якорей»."""
     root = make_tree(["P/Blocked/_Archive/proj/Back/"])
     blocked = root / "P" / "Blocked"
     blocked.chmod(0o000)
     try:
-        (root / ".fs-chk").write_text("/P/**/_Archive/*/Back\n", encoding="utf-8")
+        (root / ".fs-checker").write_text("/P/**/_Archive/*/Back\n", encoding="utf-8")
         result = FsChecker(load_fs_rule(root)).check(root)
     finally:
         blocked.chmod(0o755)  # иначе tmp_path не сможет удалить дерево при уборке
     assert not result.missing  # обход не долез до Back — но это не «якорь не найден»
-    assert len(result.errlist) == 1
-    assert result.errlist[0].startswith("P/Blocked:")
+    assert len(result.errors) == 1
+    assert result.errors[0].startswith("P/Blocked:")
 
 
 def test_dedup_identical_violations(make_tree: Callable[[Iterable[str]], Path]) -> None:
@@ -299,7 +299,7 @@ def test_path_negation_mask_excludes_branch(
     assert missing == ["Code/Python/Projects"]
 
 
-# Канонический .fs-chk (источник истины для оракула ниже).
+# Канонический .fs-checker (источник истины для оракула ниже).
 _CANONICAL_RULE = (
     "/Activities\n"
     "/Activities/Web\n"
@@ -361,7 +361,7 @@ def test_canonical_oracle_archive_excluded(
 def test_anchors_and_rules_counters(make_tree: Callable[[Iterable[str]], Path]) -> None:
     """Проверяет сценарий: anchors and rules counters."""
     root = make_tree(["Activities/3D/Projects/", "Activities/Web/Projects/"])
-    (root / ".fs-chk").write_text("/Activities/*/Projects\n/Activities\n", encoding="utf-8")
+    (root / ".fs-checker").write_text("/Activities/*/Projects\n/Activities\n", encoding="utf-8")
     result = FsChecker(load_fs_rule(root)).check(root)
     assert result.rules_checked == 2
     # Якори: два занятия (3D, Web) для первого правила + сам root для второго.
@@ -378,7 +378,7 @@ def test_grouped_rules_preserve_anchor_counter(make_tree: Callable[[Iterable[str
             "Activities/Web/Projects/",
         ]
     )
-    (root / ".fs-chk").write_text(
+    (root / ".fs-checker").write_text(
         "/Activities/*/Projects\n/Activities/*/Resources\n",
         encoding="utf-8",
     )

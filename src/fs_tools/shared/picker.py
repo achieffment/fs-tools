@@ -59,8 +59,8 @@ def _is_mac() -> bool:
 
 def _is_wsl() -> bool:
     try:
-        with open("/proc/version", encoding="utf-8") as fh:
-            return "microsoft" in fh.read().lower()
+        with open("/proc/version", encoding="utf-8") as version_file:
+            return "microsoft" in version_file.read().lower()
     except OSError:
         return bool(os.environ.get("WSL_DISTRO_NAME"))
 
@@ -114,7 +114,11 @@ def _win_folder_dialog(initial: str | None = None, header: str = _DEFAULT_HEADER
     # передаётся как есть — UNC-путь уже в Windows-формате, переводить его не нужно.
     adds = [_ENV_HEADER] + ([_ENV_FOLDER] if initial else [])
     ours = {_ENV_HEADER, _ENV_FOLDER}
-    kept = [e for e in env.get("WSLENV", "").split(":") if e and e.split("/", 1)[0] not in ours]
+    kept = [
+        entry
+        for entry in env.get("WSLENV", "").split(":")
+        if entry and entry.split("/", 1)[0] not in ours
+    ]
     env["WSLENV"] = ":".join(kept + adds)
     dialog = _run([powershell, "-NoProfile", "-STA", "-Command", script], env=env)
     if dialog is None or dialog.returncode != 0:
@@ -158,10 +162,10 @@ def _wslpath(flag: str, path: str) -> str | None:
     wslpath = shutil.which("wslpath")
     if not wslpath:
         return None
-    conv = _run([wslpath, flag, path])
-    if conv is None:
+    convert = _run([wslpath, flag, path])
+    if convert is None:
         return None
-    return conv.stdout.strip() or None
+    return convert.stdout.strip() or None
 
 
 def _to_win_path(unix_path: str) -> str | None:
@@ -196,16 +200,16 @@ def pick_directory(header: str = _DEFAULT_HEADER, prompt: str = _DEFAULT_PROMPT)
     if _is_wsl():
         # Каталог вызова (WSL-путь) -> Windows-путь (UNC) для InitialDirectory диалога.
         # Если конвертация не удалась (None), диалог откроется без стартовой папки.
-        win_init = _to_win_path(cwd)
-        win_path = _win_folder_dialog(win_init, header)
+        win_initial_dir = _to_win_path(cwd)
+        win_path = _win_folder_dialog(win_initial_dir, header)
         if win_path is None:
             return _prompt_directory("Проводник Windows недоступен.", default=cwd)
         if not win_path:
             return ""  # пользователь отменил выбор
-        conv = _to_wsl_path(win_path)
-        if conv is None:
+        convert = _to_wsl_path(win_path)
+        if convert is None:
             return _prompt_directory("Не удалось преобразовать путь Windows.", default=cwd)
-        return conv
+        return convert
     # Обычный Linux: ввод пути в терминале с дефолтом = каталог вызова.
     return _prompt_directory(prompt, default=cwd)
 

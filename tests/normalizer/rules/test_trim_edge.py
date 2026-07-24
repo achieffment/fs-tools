@@ -5,7 +5,7 @@ from fs_tools.normalizer.rules import TrimEdgeRule
 
 
 @pytest.mark.parametrize(
-    "bare, expected",
+    "raw, expected",
     [
         ("-file-", "file"),
         ("__name__", "__name"),  # ведущие '_' у файлов сохраняются
@@ -36,9 +36,9 @@ from fs_tools.normalizer.rules import TrimEdgeRule
         ("file!", "file"),
     ],
 )
-def test_trim_edge(bare, expected):
+def test_trim_edge(raw, expected):
     """Проверяет сценарий: trim edge."""
-    assert TrimEdgeRule().apply(bare, is_dir=False) == expected
+    assert TrimEdgeRule().apply(raw, is_dir=False) == expected
 
 
 def test_trim_edge_dir_keeps_leading_underscore():

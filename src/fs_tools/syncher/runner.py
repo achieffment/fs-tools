@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 from ..shared.cli import dispatch_run, make_parser
-from .cli_args import add_sync_argument
+from .cli_args import add_syncher_argument
 from .config import Config, ConfigError, Profile, is_ssh_target, load_config
 from .log import write_fs_log
 from .notify import send_webhook
@@ -29,7 +29,7 @@ from .rsync import (
 
 _DESCRIPTION = (
     "Односторонняя синхронизация локального каталога с сервером (ПК → сервер) через "
-    "rsync. Состав задаётся в .fs-syn.toml в корне каталога. Без аргумента каталог "
+    "rsync. Состав задаётся в .fs-syncher.toml в корне каталога. Без аргумента каталог "
     "выбирается интерактивно (диалог проводника на Windows и в WSL, диалог macOS, "
     "либо ввод пути в терминале на Linux). Каталог можно задать аргументом — без диалога."
 )
@@ -38,19 +38,19 @@ _PROMPT = "Укажите каталог для синхронизации."
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    pars = make_parser(
+    parser = make_parser(
         _DESCRIPTION,
         prog="fs-syncher",
         path_help="Каталог для синхронизации. Если не задан — выбирается интерактивно.",
     )
-    add_sync_argument(pars)
-    return pars
+    add_syncher_argument(parser)
+    return parser
 
 
-def _select_roll(config: Config, names: list[str] | None) -> list[Profile]:
+def _select_profiles(config: Config, names: list[str] | None) -> list[Profile]:
     """Профили к запуску: по --profile или все. Неизвестное имя → ConfigError."""
     if not names:
-        return list(config.roll)
+        return list(config.profiles)
     selected: list[Profile] = []
     for name in names:
         profile = config.by_name(name)
@@ -73,14 +73,14 @@ def _run_sync(profile: Profile, *, dry_run: bool, force: bool) -> ProfileReport:
                 blocked=True,
             )
     outcome = run_rsync(build_command(profile, dry_run=dry_run, delete=do_delete))
-    errlist = [outcome.stderr.strip()] if (not outcome.ok and outcome.stderr.strip()) else []
+    errors = [outcome.stderr.strip()] if (not outcome.ok and outcome.stderr.strip()) else []
     return ProfileReport(
         name=profile.name,
         kind=profile.kind,
         code=0 if outcome.ok else 2,
         sent=outcome.sent,
         deleted=outcome.deleted,
-        errlist=errlist,
+        errors=errors,
     )
 
 
@@ -89,10 +89,10 @@ def _run_backup(profile: Profile, *, dry_run: bool) -> ProfileReport:
     return ProfileReport(
         name=profile.name,
         kind=profile.kind,
-        code=result.rc,
+        code=result.returncode,
         sent=result.sent,
         offload=result.offload,
-        errlist=result.errlist,
+        errors=result.errors,
     )
 
 
@@ -109,14 +109,14 @@ def _run_profile(profile: Profile, *, dry_run: bool, force: bool) -> ProfileRepo
 def run(root: Path, args: argparse.Namespace, *, config_path: Path | None = None) -> int:
     """Прогнать профили в каталоге root; вернуть наихудший код (0 < 2 < 3).
 
-    Загружает конфиг (`.fs-syn.toml` либо файл из `--config` с произвольным именем через
+    Загружает конфиг (`.fs-syncher.toml` либо файл из `--config` с произвольным именем через
     `config_path`), отбирает профили, проверяет наличие ssh для SSH-целей (ошибки
     запуска → 1), прогоняет профили последовательно, печатает отчёт, дописывает
     .fs-log.log и в production-прогоне шлёт веб-хук при наихудшем коде 2/3.
     """
     try:
-        cfg = load_config(root, config_path=config_path)
-        selected = _select_roll(cfg, args.profile)
+        config = load_config(root, config_path=config_path)
+        selected = _select_profiles(config, args.profile)
     except ConfigError as exc:
         sys.stderr.write(f"Ошибка: {exc}\n")
         return 1
@@ -143,13 +143,13 @@ def run(root: Path, args: argparse.Namespace, *, config_path: Path | None = None
                 f"(КОНФЛИКТ) [{report.name}] остановлено delete-guard "
                 f"(к удалению {len(report.deleted)})."
             )
-        for err in report.errlist:
-            actions.append(f"(ОШИБКА) [{report.name}] {err}")
+        for error in report.errors:
+            actions.append(f"(ОШИБКА) [{report.name}] {error}")
         result.append(report)
 
     print(format_report(root, result))
 
-    worst = max((r.code for r in result), default=0)
+    worst = max((report.code for report in result), default=0)
 
     is_dry = all(report.dry_run for report in result)
     mode = "dry-run" if is_dry else "production"

@@ -1,4 +1,4 @@
-"""Единый фильтр путей в стиле .gitignore (файл .fs-nrm в нормализуемом каталоге).
+"""Единый фильтр путей в стиле .gitignore (файл .fs-normalizer в нормализуемом каталоге).
 
 Семантика — настоящая gitignore (движок `pathspec`; имя фабрики паттернов выбирается
 в `shared.pathspec_compat._FACTORY`: `gitignore`, иначе устаревший `gitwildmatch`).
@@ -12,10 +12,10 @@
 пишите `foo` (basename) или `/foo` (якорь). Комментарий — только ведущий `#`
 (срединный литерален, `C#/Projects` валиден); литеральный ведущий `#` — как `\\#`.
 
-Файл .fs-nrm лежит в нормализуемом каталоге (корне `apply`) и читается из него,
+Файл .fs-normalizer лежит в нормализуемом каталоге (корне `apply`) и читается из него,
 как `.gitignore` в корне репозитория. Матчинг ОТНОСИТЕЛЬНЫЙ к этому же каталогу:
 ведущий/срединный `/` якорит к его верхушке (см. FsNormalizer). Поэтому
-паттерны кросс-платформенны без указания диска. Сам файл .fs-nrm скрыт (имя на
+паттерны кросс-платформенны без указания диска. Сам файл .fs-normalizer скрыт (имя на
 `.`), при обходе пропускается и при сопоставлении НЕ изменяется (только чтение).
 
 Матчинг РЕГИСТРОНЕЗАВИСИМ (как git `core.ignorecase=true` — дефолт на Windows и
@@ -39,7 +39,7 @@ from ..shared.pathspec_match import build_spec, path_text
 
 
 class FsIgnoreError(Exception):
-    """`.fs-nrm` существует, но не удалось прочитать (код возврата 1).
+    """`.fs-normalizer` существует, но не удалось прочитать (код возврата 1).
 
     Отдельная категория от «файла нет» (легитимный случай — фильтр выключен):
     нечитаемый файл — сбой, о котором нужно сообщить, а не молча отключать
@@ -59,15 +59,15 @@ def _case_insensitive(spec: pathspec.PathSpec[Any]) -> pathspec.PathSpec[Any]:
         if p.regex is None:
             patterns.append(p)
             continue
-        rx = re.compile(p.regex.pattern, p.regex.flags | re.IGNORECASE)
-        patterns.append(RegexPattern(rx, include=p.include))
+        regex = re.compile(p.regex.pattern, p.regex.flags | re.IGNORECASE)
+        patterns.append(RegexPattern(regex, include=p.include))
     return pathspec.PathSpec(patterns)
 
 
 class FsIgnore:
     """Обёртка над pathspec.PathSpec: матчинг пути относительно корня нормализации.
 
-    `_incl` — есть ли в списке хотя бы одно правило-override (`!...`). При его
+    `_include` — есть ли в списке хотя бы одно правило-override (`!...`). При его
     наличии обход не обрезает исключённые каталоги (внутри возможны возвращённые
     потомки); см. FsNormalizer.
 
@@ -76,13 +76,13 @@ class FsIgnore:
     создание) ведёт себя одинаково.
     """
 
-    def __init__(self, spec: pathspec.PathSpec[Any], incl: bool):
+    def __init__(self, spec: pathspec.PathSpec[Any], include: bool):
         self._spec = _case_insensitive(spec)
-        self._incl = incl
+        self._include = include
 
     def has_overrides(self) -> bool:
         """Есть ли в правилах строки-override (`!...`) для возврата путей."""
-        return self._incl
+        return self._include
 
     def matches(self, rel: Path, is_dir: bool) -> bool:
         """Сопоставляет путь, заданный ОТНОСИТЕЛЬНО корня нормализации.
@@ -94,10 +94,10 @@ class FsIgnore:
 
 
 def load_fs_ignore(root: Path, *, config_path: Path | None = None) -> FsIgnore | None:
-    """Читает фильтр `.fs-nrm`. Нет файла -> None (выключен).
+    """Читает фильтр `.fs-normalizer`. Нет файла -> None (выключен).
 
     `config_path` задан (пришёл из `--config`) → читается именно этот файл с
-    произвольным именем; иначе — `root/.fs-nrm` (текущее поведение). `root` — корень
+    произвольным именем; иначе — `root/.fs-normalizer` (текущее поведение). `root` — корень
     нормализации (выбранный каталог): паттерны и якорь `/` отсчитываются от него же.
     Пустой файл (или из комментариев/пустых строк) даёт FsIgnore без правил — ничего не
     исключает. Файл не изменяется (чтение `utf-8-sig`). Файл ЕСТЬ, но не удалось
@@ -105,13 +105,13 @@ def load_fs_ignore(root: Path, *, config_path: Path | None = None) -> FsIgnore |
     фильтра — иначе исключения пользователя тихо не сработают, и нормализатор
     переименует то, что должно было остаться нетронутым.
     """
-    path = config_path if config_path is not None else root / ".fs-nrm"
+    path = config_path if config_path is not None else root / ".fs-normalizer"
     if not path.is_file():
         return None
     try:
-        bare = path.read_text(encoding="utf-8-sig")
+        text = path.read_text(encoding="utf-8-sig")
     except OSError as exc:
-        raise FsIgnoreError(f"не удалось прочитать .fs-nrm: {exc}") from exc
-    spec = build_spec(bare.splitlines())
-    incl = any(p.include is False for p in spec.patterns)
-    return FsIgnore(spec, incl)
+        raise FsIgnoreError(f"не удалось прочитать .fs-normalizer: {exc}") from exc
+    spec = build_spec(text.splitlines())
+    include = any(p.include is False for p in spec.patterns)
+    return FsIgnore(spec, include)

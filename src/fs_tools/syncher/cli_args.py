@@ -10,30 +10,30 @@ import argparse
 from ..shared.cli import base_argv
 
 
-def add_sync_argument(pars: argparse.ArgumentParser) -> None:
-    """Добавить флаги режима синхронизации в переданный pars."""
-    pars.add_argument(
+def add_syncher_argument(parser: argparse.ArgumentParser) -> None:
+    """Добавить флаги режима синхронизации в переданный parser."""
+    parser.add_argument(
         "--profile",
         action="append",
         metavar="NAME",
         help="Запустить только указанный профиль (флаг повторяемый).",
     )
-    pars.add_argument(
+    parser.add_argument(
         "--all",
         action="store_true",
         help="Явно запустить все профили (поведение по умолчанию).",
     )
-    pars.add_argument(
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Показать план без передачи/удаления (приоритетнее dry_run профиля).",
     )
-    pars.add_argument(
+    parser.add_argument(
         "--force-delete",
         action="store_true",
         help="Снять защиту от массового удаления (delete-guard).",
     )
-def sync_argv_from_namespace(args: argparse.Namespace) -> list[str]:
+def syncher_argv_from_namespace(args: argparse.Namespace) -> list[str]:
     """Восстановить argv режима синхронизации из разобранных диспетчером флагов."""
     argv = base_argv(args)
     for name in args.profile or []:

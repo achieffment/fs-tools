@@ -5,11 +5,11 @@ import logging
 
 from ..shared import notify as shared_notify
 
-PREFIX = "FSSCH"
+PREFIX = "FSSCHEMER"
 _LOG = logging.getLogger(__name__)
 
-URL_KEY, TOK_KEY, TIMEOUT, load_webhook_config, send_webhook = shared_notify.make_mode_exports(
-    prefix="FSSCH",
+URL_KEY, TOKEN_KEY, TIMEOUT, load_webhook_config, send_webhook = shared_notify.make_mode_exports(
+    prefix="FSSCHEMER",
     logger=_LOG,
     timeout=2.0,
 )

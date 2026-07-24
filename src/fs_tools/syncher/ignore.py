@@ -1,4 +1,4 @@
-"""Трансляция правил include/exclude из .fs-syn.toml в фильтры rsync.
+"""Трансляция правил include/exclude из .fs-syncher.toml в фильтры rsync.
 
 Сопоставление путей выполняет сам rsync (опции `--filter`) — он же единственный
 источник истины и для передачи, и для определения области offload (через
@@ -20,26 +20,26 @@ rsync обрабатывает фильтры по принципу «перво
 в него не заходит. Возвращайте каталог явно (`!`-эквивалент: `include = ["dir/"]`),
 затем точечные правила внутри.
 
-Служебные артефакты (`.fs-syn.toml`, `.fs-log.log`, `.env`) исключаются всегда: иначе
+Служебные артефакты (`.fs-syncher.toml`, `.fs-log.log`, `.env`) исключаются всегда: иначе
 они уйдут на сервер, а меняющийся `.fs-log.log` сломает идемпотентность (повторный прогон
 давал бы вечный diff).
 """
 from __future__ import annotations
 
 # Имена собственных артефактов утилиты — никогда не передаются на сервер.
-ARTIFACTS: tuple[str, ...] = (".fs-syn.toml", ".fs-log.log", ".env")
+ARTIFACTS: tuple[str, ...] = (".fs-syncher.toml", ".fs-log.log", ".env")
 
 
 def auto_exclude_filters(config_name: str | None = None) -> list[str]:
     """rsync-фильтры безусловного исключения артефактов (идут первыми → выигрывают).
 
     `config_name` — имя активного конфига из `--config` с произвольным именем; если оно
-    задано и не совпадает со стандартным `.fs-syn.toml` (уже в списке), файл конфига
+    задано и не совпадает со стандартным `.fs-syncher.toml` (уже в списке), файл конфига
     тоже исключается на верхушке корня передачи — иначе кастомно названный конфиг
-    (в отличие от `.fs-syn.toml`) ушёл бы на сервер.
+    (в отличие от `.fs-syncher.toml`) ушёл бы на сервер.
     """
     # Конфиг и журнал — на верхушке корня передачи; .env исключается на любой глубине.
-    rules = ["- /.fs-syn.toml", "- /.fs-log.log", "- .env"]
+    rules = ["- /.fs-syncher.toml", "- /.fs-log.log", "- .env"]
     if config_name is not None and config_name not in ARTIFACTS:
         rules.append(f"- /{config_name}")
     return rules
@@ -57,8 +57,8 @@ def build_filters(
     """
     rules: list[str] = []
     rules = rules + auto_exclude_filters(config_name)
-    rules = rules + [f"+ {pat}" for pat in include]
-    rules = rules + [f"- {pat}" for pat in exclude]
+    rules = rules + [f"+ {pattern}" for pattern in include]
+    rules = rules + [f"- {pattern}" for pattern in exclude]
     return rules
 
 

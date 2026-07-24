@@ -5,30 +5,34 @@ from fs_tools.syncher.ignore import auto_exclude_filters
 
 def test_artifacts_constant() -> None:
     """Проверяет сценарий: artifacts constant."""
-    assert ARTIFACTS == (".fs-syn.toml", ".fs-log.log", ".env")
+    assert ARTIFACTS == (".fs-syncher.toml", ".fs-log.log", ".env")
 
 
 def test_auto_exclude_filters_content() -> None:
     """Проверяет сценарий: auto exclude filters content."""
     rules = auto_exclude_filters()
-    assert rules == ["- /.fs-syn.toml", "- /.fs-log.log", "- .env"]
+    assert rules == ["- /.fs-syncher.toml", "- /.fs-log.log", "- .env"]
 
 
 def test_auto_exclude_filters_with_custom_config_name() -> None:
     """config_name (кастомный конфиг из --config) добавляется в артефакты-исключения."""
-    rules = auto_exclude_filters("prod.fs-syn.toml")
-    assert rules == ["- /.fs-syn.toml", "- /.fs-log.log", "- .env", "- /prod.fs-syn.toml"]
+    rules = auto_exclude_filters("prod.fs-syncher.toml")
+    assert rules == ["- /.fs-syncher.toml", "- /.fs-log.log", "- .env", "- /prod.fs-syncher.toml"]
 
 
 def test_auto_exclude_filters_default_name_not_duplicated() -> None:
     """Стандартное имя конфига уже в списке — повторно не добавляется."""
-    assert auto_exclude_filters(".fs-syn.toml") == ["- /.fs-syn.toml", "- /.fs-log.log", "- .env"]
+    assert auto_exclude_filters(".fs-syncher.toml") == [
+        "- /.fs-syncher.toml",
+        "- /.fs-log.log",
+        "- .env",
+    ]
 
 
 def test_filter_args_excludes_custom_config() -> None:
     """filter_args прокидывает config_name в правило исключения."""
-    args = filter_args(exclude=[], include=[], config_name="prod.fs-syn.toml")
-    assert "--filter=- /prod.fs-syn.toml" in args
+    args = filter_args(exclude=[], include=[], config_name="prod.fs-syncher.toml")
+    assert "--filter=- /prod.fs-syncher.toml" in args
 
 
 def test_build_filters_order() -> None:
@@ -59,4 +63,4 @@ def test_filter_args_format() -> None:
     args = filter_args(exclude=["*.tmp"], include=[])
     assert all(a.startswith("--filter=") for a in args)
     assert "--filter=- *.tmp" in args
-    assert "--filter=- /.fs-syn.toml" in args
+    assert "--filter=- /.fs-syncher.toml" in args

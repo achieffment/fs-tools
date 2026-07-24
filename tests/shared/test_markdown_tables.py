@@ -13,8 +13,8 @@ def _iter_markdown_files(root: Path) -> list[Path]:
 
 
 def _split_cells(line: str) -> list[str]:
-    bare = line.strip()
-    protected = bare.replace("\\|", "\x00")
+    stripped = line.strip()
+    protected = stripped.replace("\\|", "\x00")
     if protected.startswith("|"):
         protected = protected[1:]
     if protected.endswith("|"):
@@ -23,8 +23,8 @@ def _split_cells(line: str) -> list[str]:
 
 
 def _is_row(line: str) -> bool:
-    bare = line.strip()
-    return bare.startswith("|") and bare.endswith("|") and len(bare) >= 2
+    stripped = line.strip()
+    return stripped.startswith("|") and stripped.endswith("|") and len(stripped) >= 2
 
 
 def _is_separator_row(line: str) -> bool:
@@ -34,52 +34,57 @@ def _is_separator_row(line: str) -> bool:
 
 def _find_tables(lines: list[str]) -> list[tuple[int, int]]:
     tables = []
-    ix = 0
-    while ix < len(lines) - 1:
-        if _is_row(lines[ix]) and _is_separator_row(lines[ix + 1]):
-            start = ix
-            end = ix + 2
+    index = 0
+    while index < len(lines) - 1:
+        if _is_row(lines[index]) and _is_separator_row(lines[index + 1]):
+            start = index
+            end = index + 2
             while end < len(lines) and _is_row(lines[end]):
                 end = end + 1
             tables.append((start, end))
-            ix = end
+            index = end
         else:
-            ix = ix + 1
+            index = index + 1
     return tables
 
 
 def _table_errors(path: Path) -> list[str]:
     lines = path.read_text(encoding="utf-8").splitlines()
-    errlist: list[str] = []
+    errors: list[str] = []
     for start, end in _find_tables(lines):
         block = lines[start:end]
         rows = [_split_cells(line) for line in block]
-        ncol = len(rows[0])
-        if any(len(row) != ncol for row in rows):
+        column_count = len(rows[0])
+        if any(len(row) != column_count for row in rows):
             continue
-        widths = [0] * ncol
-        for r_ix, row in enumerate(rows):
-            if r_ix == 1:
+        widths = [0] * column_count
+        for row_index, row in enumerate(rows):
+            if row_index == 1:
                 continue
-            for c_ix, cell in enumerate(row):
-                widths[c_ix] = max(widths[c_ix], len(cell))
+            for column_index, cell in enumerate(row):
+                widths[column_index] = max(widths[column_index], len(cell))
         widths = [max(width, 3) for width in widths]
 
-        for r_ix, (line, row) in enumerate(zip(block, rows)):
-            if r_ix == 1:
+        for row_index, (line, row) in enumerate(zip(block, rows)):
+            if row_index == 1:
                 expected = "|" + "|".join("-" * (width + 2) for width in widths) + "|"
             else:
-                cells = [row[c_ix].ljust(widths[c_ix]) for c_ix in range(ncol)]
+                cells = [
+                    row[column_index].ljust(widths[column_index])
+                    for column_index in range(column_count)
+                ]
                 expected = "| " + " | ".join(cells) + " |"
             if line != expected:
-                errlist.append(f"{path}:L{start + r_ix + 1}: expected {expected!r}, got {line!r}")
-    return errlist
+                errors.append(
+                    f"{path}:L{start + row_index + 1}: expected {expected!r}, got {line!r}"
+                )
+    return errors
 
 
 def test_markdown_table_alignment() -> None:
     """Столбцы таблиц выровнены по ширине самой длинной ячейки столбца."""
     root = Path(__file__).resolve().parents[2]
-    errlist: list[str] = []
+    errors: list[str] = []
     for path in _iter_markdown_files(root):
-        errlist.extend(_table_errors(path))
-    assert not errlist, "\n".join(errlist)
+        errors.extend(_table_errors(path))
+    assert not errors, "\n".join(errors)

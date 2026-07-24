@@ -8,7 +8,7 @@ from fs_tools.normalizer.safety import enforce_safe_component
 
 
 @pytest.mark.parametrize(
-    "bare, expected",
+    "raw, expected",
     [
         ("a/b", "a-b"),                          # '/' -> '-' (один компонент пути)
         ("a\\b", "a-b"),                         # '\' -> '-'
@@ -19,13 +19,13 @@ from fs_tools.normalizer.safety import enforce_safe_component
         ("clean_name-01", "clean_name-01"),      # безопасное имя не меняется (идемпотентность)
     ],
 )
-def test_enforce_safe_component(bare, expected):
+def test_enforce_safe_component(raw, expected):
     """Проверяет сценарий: enforce safe component."""
-    assert enforce_safe_component(bare) == expected
+    assert enforce_safe_component(raw) == expected
 
 
-@pytest.mark.parametrize("bare", ["a/b", "a\\b", "x<y>:\"|?*", "a\x00b", "<>:|?*"])
-def test_enforce_safe_component_idempotent(bare):
+@pytest.mark.parametrize("raw", ["a/b", "a\\b", "x<y>:\"|?*", "a\x00b", "<>:|?*"])
+def test_enforce_safe_component_idempotent(raw):
     """Проверяет сценарий: enforce safe component idempotent."""
-    once = enforce_safe_component(bare)
+    once = enforce_safe_component(raw)
     assert enforce_safe_component(once) == once

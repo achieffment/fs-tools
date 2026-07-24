@@ -21,31 +21,31 @@ def _block_errors(path: Path) -> list[str]:
     is_cmd_fence = False
     block: list[str] = []
     start = 0
-    errlist: list[str] = []
+    errors: list[str] = []
 
     def check_block(block_lines: list[str], start_line: int) -> None:
         group = AlignmentGroup()
 
         def flush_group() -> None:
             for lineno, hash_pos, target, text in group.flush():
-                errlist.append(f"{path}:L{lineno}: '#' at {hash_pos}, expected {target}: {text}")
+                errors.append(f"{path}:L{lineno}: '#' at {hash_pos}, expected {target}: {text}")
 
-        for ix, text in enumerate(block_lines, start_line):
-            bare = text.rstrip()
-            if not bare:
+        for index, text in enumerate(block_lines, start_line):
+            stripped = text.rstrip()
+            if not stripped:
                 flush_group()
                 continue
-            if bare.lstrip().startswith("#"):
+            if stripped.lstrip().startswith("#"):
                 continue
 
             match = _INLINE.match(text)
             if match is None:
-                group.add_plain(len(bare))
+                group.add_plain(len(stripped))
                 continue
-            group.add_commented(ix, text.index("#"), len(match.group("base")), text)
+            group.add_commented(index, text.index("#"), len(match.group("base")), text)
         flush_group()
 
-    for ix, text in enumerate(lines, 1):
+    for index, text in enumerate(lines, 1):
         if text.strip().startswith("```"):
             if in_fence:
                 if is_cmd_fence:
@@ -57,18 +57,18 @@ def _block_errors(path: Path) -> list[str]:
                 in_fence = True
                 fence = text.strip()[3:].strip().lower()
                 is_cmd_fence = fence in _LANGS
-                start = ix + 1
+                start = index + 1
                 block = []
             continue
         if in_fence:
             block.append(text)
-    return errlist
+    return errors
 
 
 def test_markdown_inline_comment_alignment() -> None:
     """Inline-комментарии в fenced-блоках выровнены в одну колонку."""
     root = Path(__file__).resolve().parents[2]
-    errlist: list[str] = []
+    errors: list[str] = []
     for path in _iter_markdown_files(root):
-        errlist.extend(_block_errors(path))
-    assert not errlist, "\n".join(errlist)
+        errors.extend(_block_errors(path))
+    assert not errors, "\n".join(errors)

@@ -59,7 +59,7 @@ def test_missing_scheme_config(
     """Проверяет сценарий: missing scheme config."""
     code = _run(monkeypatch, str(tmp_path))
     assert code == 1
-    assert ".fs-sch.toml" in capsys.readouterr().err
+    assert ".fs-schemer.toml" in capsys.readouterr().err
 
 
 def test_no_violations_returns_zero(
@@ -69,7 +69,7 @@ def test_no_violations_returns_zero(
 ) -> None:
     """Проверяет сценарий: no violations returns zero."""
     root = make_tree(["Topic/_Resources/note.md"])
-    (root / ".fs-sch.toml").write_text(_CONFIG, encoding="utf-8")
+    (root / ".fs-schemer.toml").write_text(_CONFIG, encoding="utf-8")
     code = _run(monkeypatch, str(root))
     out = capsys.readouterr().out
     assert code == 0
@@ -83,7 +83,7 @@ def test_violations_return_two(
 ) -> None:
     """Проверяет сценарий: violations return two."""
     root = make_tree(["Topic/_Resources/"])
-    (root / ".fs-sch.toml").write_text(_CONFIG, encoding="utf-8")
+    (root / ".fs-schemer.toml").write_text(_CONFIG, encoding="utf-8")
     code = _run(monkeypatch, str(root))
     out = capsys.readouterr().out
     assert code == 2
@@ -102,7 +102,7 @@ def test_argument_bypasses_picker(
 ) -> None:
     """Проверяет сценарий: argument bypasses picker."""
     root = make_tree(["Topic/_Resources/note.md"])
-    (root / ".fs-sch.toml").write_text(_CONFIG, encoding="utf-8")
+    (root / ".fs-schemer.toml").write_text(_CONFIG, encoding="utf-8")
 
     def _boom(*a: object, **k: object) -> str:
         """Вспомогательная функция для теста."""
@@ -121,7 +121,7 @@ def test_violations_writes_log_and_sends_webhook(
 ) -> None:
     """Проверяет сценарий: violations writes log and sends webhook."""
     root = make_tree(["Topic/_Resources/"])
-    (root / ".fs-sch.toml").write_text(_CONFIG, encoding="utf-8")
+    (root / ".fs-schemer.toml").write_text(_CONFIG, encoding="utf-8")
     sent: list[str] = []
     monkeypatch.setattr("fs_tools.shared.cli.pick_directory", lambda *a, **k: str(root))
     monkeypatch.setattr(runner, "send_webhook", lambda text: bool(sent.append(text)) or True)
@@ -139,20 +139,20 @@ def test_apply_root_checks_separate_directory_logs_next_to_config(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """apply_root перенаправляет обход/отчёт в другой каталог; .fs-log.log — рядом с конфигом."""
-    cfg_root = tmp_path / "Config"
-    cfg_root.mkdir()
+    config_root = tmp_path / "Config"
+    config_root.mkdir()
     target = tmp_path / "Warehouse"
     (target / "Topic" / "_Resources").mkdir(parents=True)
     (target / "Topic" / "_Resources" / "note.md").write_text("x", encoding="utf-8")
-    (cfg_root / ".fs-sch.toml").write_text(
+    (config_root / ".fs-schemer.toml").write_text(
         f'[defaults]\napply_root = "{target.as_posix()}"\n\n{_CONFIG}',
         encoding="utf-8",
     )
-    code = _run(monkeypatch, str(cfg_root))
+    code = _run(monkeypatch, str(config_root))
     out = capsys.readouterr().out
     assert code == 0
     assert f"Каталог: {target}" in out
-    assert (cfg_root / FS_LOG).is_file()
+    assert (config_root / FS_LOG).is_file()
     assert not (target / FS_LOG).exists()
 
 
@@ -161,19 +161,19 @@ def test_apply_root_relative_resolved_against_config_dir(
     tmp_path: Path,
 ) -> None:
     """Относительный apply_root резолвится от каталога конфига, не от CWD."""
-    cfg_root = tmp_path / "Config"
-    cfg_root.mkdir()
+    config_root = tmp_path / "Config"
+    config_root.mkdir()
     target = tmp_path / "Warehouse"
     target.mkdir()
     (target / "Topic" / "_Resources").mkdir(parents=True)
     (target / "Topic" / "_Resources" / "note.md").write_text("x", encoding="utf-8")
-    (cfg_root / ".fs-sch.toml").write_text(
+    (config_root / ".fs-schemer.toml").write_text(
         f'[defaults]\napply_root = "../Warehouse"\n\n{_CONFIG}',
         encoding="utf-8",
     )
-    code = _run(monkeypatch, str(cfg_root))
+    code = _run(monkeypatch, str(config_root))
     assert code == 0
-    assert (cfg_root / FS_LOG).is_file()
+    assert (config_root / FS_LOG).is_file()
 
 
 def test_apply_root_nested_relative_path(
@@ -182,19 +182,19 @@ def test_apply_root_nested_relative_path(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """apply_root допускает многосегментный путь (Workspace/Warehouse), не только имя."""
-    cfg_root = tmp_path / "Home"
+    config_root = tmp_path / "Home"
     target = tmp_path / "Home" / "Workspace" / "Warehouse"
     (target / "Topic" / "_Resources").mkdir(parents=True)
     (target / "Topic" / "_Resources" / "note.md").write_text("x", encoding="utf-8")
-    (cfg_root / ".fs-sch.toml").write_text(
+    (config_root / ".fs-schemer.toml").write_text(
         f'[defaults]\napply_root = "Workspace/Warehouse"\n\n{_CONFIG}',
         encoding="utf-8",
     )
-    code = _run(monkeypatch, str(cfg_root))
+    code = _run(monkeypatch, str(config_root))
     out = capsys.readouterr().out
     assert code == 0
     assert f"Каталог: {target}" in out
-    assert (cfg_root / FS_LOG).is_file()
+    assert (config_root / FS_LOG).is_file()
 
 
 def test_apply_root_missing_directory_returns_one(
@@ -203,13 +203,13 @@ def test_apply_root_missing_directory_returns_one(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """apply_root указывает на несуществующий каталог -> код 1."""
-    cfg_root = tmp_path / "Config"
-    cfg_root.mkdir()
-    (cfg_root / ".fs-sch.toml").write_text(
+    config_root = tmp_path / "Config"
+    config_root.mkdir()
+    (config_root / ".fs-schemer.toml").write_text(
         '[defaults]\napply_root = "missing"\n\n' + _CONFIG,
         encoding="utf-8",
     )
-    code = _run(monkeypatch, str(cfg_root))
+    code = _run(monkeypatch, str(config_root))
     assert code == 1
     assert "каталог не найден" in capsys.readouterr().err
 
@@ -222,7 +222,7 @@ def test_folder_level_above_root_returns_one(
     """mode=folder, level выше корня проверки -> код 1 (ошибка конфига на этапе обхода)."""
     root = make_tree(["_Inf/"])
     (root / "_Inf" / "_main.md").write_text("# x\n", encoding="utf-8")
-    (root / ".fs-sch.toml").write_text(
+    (root / ".fs-schemer.toml").write_text(
         '[[group]]\nname = "_Inf"\n'
         '  [[group.file]]\n  name = "_main.md"\n  line = 1\n'
         '  mode = "folder"\n  level = 2\n  prefix = "# "\n',
@@ -240,8 +240,8 @@ def test_config_flag_uses_named_file_and_its_dir_as_root(
 ) -> None:
     """--config задаёт конфиг с произвольным именем; корень = его каталог, picker не нужен."""
     root = make_tree(["Topic/_Resources/note.md"])
-    cfg = root / "prod.fs-sch.toml"
-    cfg.write_text(_CONFIG, encoding="utf-8")
+    config_file = root / "prod.fs-schemer.toml"
+    config_file.write_text(_CONFIG, encoding="utf-8")
 
     def _boom(*a: object, **k: object) -> str:
         """Вспомогательная функция для теста."""
@@ -249,7 +249,7 @@ def test_config_flag_uses_named_file_and_its_dir_as_root(
 
     monkeypatch.setattr("fs_tools.shared.cli.pick_directory", _boom)
     monkeypatch.setattr(runner, "send_webhook", lambda text: True)
-    code = runner.main(["--config", str(cfg)])
+    code = runner.main(["--config", str(config_file)])
     assert code == 0
     assert "Статус: ok. Нарушений нет." in capsys.readouterr().out
 
@@ -261,21 +261,21 @@ def test_config_flag_wins_over_positional_path(
 ) -> None:
     """Заданы и path, и --config: побеждает --config (корень = каталог конфига)."""
     base = make_tree(["Config/Topic/_Resources/note.md", "Other/"])
-    cfg_root = base / "Config"
-    cfg = cfg_root / "prod.fs-sch.toml"
-    cfg.write_text(_CONFIG, encoding="utf-8")
+    config_root = base / "Config"
+    config_file = config_root / "prod.fs-schemer.toml"
+    config_file.write_text(_CONFIG, encoding="utf-8")
     other = base / "Other"  # передаётся позиционно, но игнорируется
     monkeypatch.setattr(runner, "send_webhook", lambda text: True)
-    code = runner.main([str(other), "--config", str(cfg)])
+    code = runner.main([str(other), "--config", str(config_file)])
     assert code == 0
-    assert f"Каталог: {cfg_root}" in capsys.readouterr().out
+    assert f"Каталог: {config_root}" in capsys.readouterr().out
 
 
 def test_config_flag_missing_file_returns_one(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """--config на несуществующий файл -> код 1."""
-    code = runner.main(["--config", "/no/such/prod.fs-sch.toml"])
+    code = runner.main(["--config", "/no/such/prod.fs-schemer.toml"])
     assert code == 1
     assert "файл конфига не найден" in capsys.readouterr().err
 
@@ -286,7 +286,7 @@ def test_no_violations_logs_empty_result_no_webhook(
 ) -> None:
     """Проверяет сценарий: no violations logs empty result no webhook."""
     root = make_tree(["Topic/_Resources/note.md"])
-    (root / ".fs-sch.toml").write_text(_CONFIG, encoding="utf-8")
+    (root / ".fs-schemer.toml").write_text(_CONFIG, encoding="utf-8")
     sent: list[str] = []
     monkeypatch.setattr("fs_tools.shared.cli.pick_directory", lambda *a, **k: str(root))
     monkeypatch.setattr(runner, "send_webhook", lambda text: bool(sent.append(text)) or True)

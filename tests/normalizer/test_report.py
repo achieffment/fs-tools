@@ -7,16 +7,16 @@ from fs_tools.normalizer.report import format_report
 class _Result:
     """Минимальный объект результата для проверки форматирования отчёта."""
 
-    def __init__(self, conflicts: int, errlist_len: int) -> None:
+    def __init__(self, conflicts: int, error_count: int) -> None:
         """Сохраняет количество конфликтов и имитирует список ошибок."""
         self.conflicts = conflicts
-        self.errlist = [("src", "dst")] * errlist_len
+        self.errors = [("src", "dst")] * error_count
 
 
 def test_format_report_ok() -> None:
     """Проверяет формат отчёта без конфликтов и ошибок."""
     root = Path("/tmp/demo")
-    result = _Result(conflicts=0, errlist_len=0)
+    result = _Result(conflicts=0, error_count=0)
     text = format_report(root, result, renamed=3, skipped=1)
     assert "Каталог: /tmp/demo" in text
     assert "Режим: production" in text
@@ -27,7 +27,7 @@ def test_format_report_ok() -> None:
 def test_format_report_with_errors() -> None:
     """Проверяет формат отчёта с конфликтами и ошибками."""
     root = Path("/tmp/demo")
-    result = _Result(conflicts=2, errlist_len=4)
+    result = _Result(conflicts=2, error_count=4)
     text = format_report(root, result, renamed=5, skipped=6)
     assert "Каталог: /tmp/demo" in text
     assert "Режим: production" in text
@@ -38,7 +38,7 @@ def test_format_report_with_errors() -> None:
 def test_format_report_dry_run() -> None:
     """Проверяет формат отчёта в dry-run."""
     root = Path("/tmp/demo")
-    result = _Result(conflicts=1, errlist_len=0)
+    result = _Result(conflicts=1, error_count=0)
     text = format_report(root, result, renamed=2, skipped=1, dry_run=True)
     assert "Каталог: /tmp/demo" in text
     assert "Режим: dry-run" in text
