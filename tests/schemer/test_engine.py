@@ -248,6 +248,27 @@ def test_f15_file_inside_group_not_loose(make_tree: Callable[[Iterable[str]], Pa
     assert "Topic/_Resources/x.pdf" not in _kinds(root)
 
 
+def test_check_loose_files_false_suppresses_f15_but_keeps_group_checks(
+    make_tree: Callable[[Iterable[str]], Path],
+) -> None:
+    """check_loose_files=false: F15 не выдаётся, но проверки объявленных групп работают."""
+    config = parse_scheme_config(
+        '[defaults]\ncheck_loose_files = false\n\n'
+        '[[group]]\nname = "_Inf"\n'
+        '  [[group.file]]\n  name = "_main.md"\n  line = 1\n'
+        '  mode = "folder"\n  level = 1\n  prefix = "# "\n'
+    )
+    root = make_tree(["Projects/example.com/_Inf/"])
+    _write(root, "Projects/example.com/stray.php", "<?php")   # loose — игнорируется
+    _write(root, "Projects/loose.md", "text")                 # loose — игнорируется
+    _write(root, "Projects/example.com/_Inf/_main.md", "# example.com\n")  # проходит
+    assert not FsSchemer(config).check(root).violations
+    # Нарушения внутри группы при этом по-прежнему ловятся: плохой заголовок _main.md.
+    _write(root, "Projects/example.com/_Inf/_main.md", "# ЧУШЬ\n")
+    kinds = {vio.path: vio.kind for vio in FsSchemer(config).check(root).violations}
+    assert kinds == {"Projects/example.com/_Inf/_main.md": "bad_header"}
+
+
 def test_default_group_exempts_nested_subfolders_from_f15(
     make_tree: Callable[[Iterable[str]], Path],
 ) -> None:

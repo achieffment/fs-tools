@@ -398,3 +398,26 @@ def test_apply_root_non_str_raises(write_scheme_toml: Callable[[str], Path]) -> 
     root = write_scheme_toml('[defaults]\napply_root = 1\n\n[[group]]\nname = "G"\n')
     with pytest.raises(SchemeConfigError):
         load_scheme_config(root)
+
+
+def test_check_loose_files_default_true(write_scheme_toml: Callable[[str], Path]) -> None:
+    """check_loose_files не задан -> True (F15 включена, прежнее поведение)."""
+    root = write_scheme_toml('[[group]]\nname = "G"\n')
+    assert load_scheme_config(root).check_loose_files is True
+
+
+def test_check_loose_files_parsed_false(write_scheme_toml: Callable[[str], Path]) -> None:
+    """[defaults].check_loose_files = false разбирается в False."""
+    root = write_scheme_toml(
+        '[defaults]\ncheck_loose_files = false\n\n[[group]]\nname = "G"\n'
+    )
+    assert load_scheme_config(root).check_loose_files is False
+
+
+def test_check_loose_files_non_bool_raises(write_scheme_toml: Callable[[str], Path]) -> None:
+    """check_loose_files не bool -> SchemeConfigError."""
+    root = write_scheme_toml(
+        '[defaults]\ncheck_loose_files = "no"\n\n[[group]]\nname = "G"\n'
+    )
+    with pytest.raises(SchemeConfigError):
+        load_scheme_config(root)

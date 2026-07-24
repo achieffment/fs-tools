@@ -123,11 +123,19 @@ class SchemeConfig:
     каталога, где лежит сам конфиг. `None` — поле не задано, каталог проверки =
     каталог конфига (текущее поведение). Разрешение (абсолютный/относительный,
     существование) — забота вызывающего кода (`runner.py`), не парсера.
+
+    `check_loose_files` (дефолт `True`) — включена ли проверка F15 (`loose_file`:
+    файл напрямую в тематическом узле, вне групповой папки). `False` отключает её
+    во всём дереве: проверяются только объявленные группы (обязательность/контент/
+    пустота), а файлы вне групп игнорируются. Полезно, когда `_Inf`-подобные группы
+    — редкие островки в большом дереве обычных файлов, и «нет файлов вне групп»
+    навязывать не нужно.
     """
 
     exclude_prefix: str
     groups: tuple[Group, ...]
     apply_root: str | None = None
+    check_loose_files: bool = True
 
     def group_by_name(self, name: str) -> Group | None:
         """Найти группу по имени (регистрозависимо) или вернуть None."""
@@ -295,6 +303,10 @@ def parse_scheme_config(text: str) -> SchemeConfig:
         if not apply_root:
             raise SchemeConfigError("[defaults]: поле «apply_root» не может быть пустым")
 
+    check_loose_files = True
+    if (val := defaults.get("check_loose_files")) is not None:
+        check_loose_files = _as_bool(val, "[defaults]", "check_loose_files")
+
     groups_bare = data.get("group", [])
     if not isinstance(groups_bare, list):
         raise SchemeConfigError("секция [[group]] должна быть массивом таблиц")
@@ -309,7 +321,12 @@ def parse_scheme_config(text: str) -> SchemeConfig:
         seen.add(group.name)
         groups.append(group)
 
-    return SchemeConfig(exclude_prefix=exclude_prefix, groups=tuple(groups), apply_root=apply_root)
+    return SchemeConfig(
+        exclude_prefix=exclude_prefix,
+        groups=tuple(groups),
+        apply_root=apply_root,
+        check_loose_files=check_loose_files,
+    )
 
 
 def load_scheme_config(root: Path, *, config_path: Path | None = None) -> SchemeConfig:

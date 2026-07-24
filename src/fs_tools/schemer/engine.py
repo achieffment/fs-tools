@@ -9,7 +9,9 @@
 `equals`/`contains` по `type`) и
 F14 (не должна существовать пустой — рекурсивно, в т.ч. вложенные
 подпапки). Тематические узлы проверяются по F15 (файлы напрямую в узле запрещены;
-сам `.fs-sch.toml` под неё не попадает — он скрытый и отсеян общим фильтром).
+сам `.fs-sch.toml` под неё не попадает — он скрытый и отсеян общим фильтром). F15
+выключается глобально `[defaults].check_loose_files = false` (`config.py`): тогда
+файлы вне групп игнорируются, проверяются только объявленные группы.
 `group.file`/`default_rule` применяются только к файлам, лежащим НЕПОСРЕДСТВЕННО в
 групповой папке (не рекурсивно) — рекурсивный обход зарезервирован только для F14.
 `group.file` и `default_rule` **накладываются**: файл с записью `[[group.file]]`
@@ -192,7 +194,7 @@ class FsSchemer:
                 files_checked = files_checked + found
                 if not group.strict:
                     dirnames[:] = []
-            else:
+            elif self._config.check_loose_files:
                 self._check_loose(root, curr, visible_files, violations)
         return SchemerResult(
             violations=sorted(

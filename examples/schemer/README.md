@@ -81,8 +81,10 @@ bin/scheme.bat        # Windows
 
 [`.fs-sch.toml`](.fs-sch.toml) демонстрирует полный формат (см.
 [`scheme-format.md`](../../.claude/rules/scheme-format.md)): `[defaults].apply_root =
-"Warehouse"` (конфиг и проверяемое дерево разнесены), `[defaults].exclude_prefix =
-"_"`, восемь групп, единый механизм `[[group.file]]` для обязательных (`_main.md`) и
+"Warehouse"` (конфиг и проверяемое дерево разнесены), `[defaults].check_loose_files`
+оставлен по умолчанию (`true` — F15 активна, на ней держится кейс `loose_file`),
+`[defaults].exclude_prefix = "_"`, восемь групп, единый механизм `[[group.file]]` для
+обязательных (`_main.md`) и
 опциональных (`_commands.md`, `rules.md`, …, `_devs.md`) служебных файлов,
 `default_rule` — контент-правило для «обычных» файлов группы, `strict = true` у
 `_Commands` — включает прежнее строгое поведение (вложенность в этой группе —
