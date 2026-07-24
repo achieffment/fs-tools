@@ -3,7 +3,7 @@
 Публичные имена ре-экспортируются здесь, чтобы внешний код, build_normalizer
 (`name.py`) и пакет `fs_tools.normalizer` импортировали их из одного места.
 Порядок `__all__` отражает логику конвейера/API, а не использование (см.
-`.cursor/rules/imports.mdc`); сами import-строки отсортированы по isort.
+`.claude/rules/imports.md`); сами import-строки отсортированы по isort.
 """
 from __future__ import annotations
 

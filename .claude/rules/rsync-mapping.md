@@ -5,8 +5,6 @@ paths:
 
 # Правила include/exclude и их трансляция в rsync
 
-> Claude-эквивалент [`.cursor/rules/rsync-mapping.mdc`](../../.cursor/rules/rsync-mapping.mdc). Применяется при работе с `src/fs_tools/syncher/*`.
-
 Сопоставление путей выполняет **сам rsync** через `--filter`-правила — он единственный
 источник истины и для передачи, и для определения области offload (через
 `rsync --list-only`). Отдельного матчера в проекте нет; `syncher/ignore.py` —

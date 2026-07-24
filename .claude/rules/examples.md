@@ -5,8 +5,6 @@ paths:
 
 # Примеры — по режимам и кейсам
 
-> Claude-эквивалент [`.cursor/rules/examples.mdc`](../../.cursor/rules/examples.mdc). Применяется при работе с `examples/**`.
-
 Примеры разнесены по режимам: `examples/normalizer/`, `examples/checker/`,
 `examples/syncher/` и `examples/schemer/`. Каждая
 секция самодостаточна (свой `README.md`); корневой `examples/README.md` — индекс.

@@ -8,7 +8,7 @@ _SEP_CELL = re.compile(r"^:?-+:?$")
 
 
 def _iter_markdown_files(root: Path) -> list[Path]:
-    files = sorted(root.rglob("*.md")) + sorted(root.rglob("*.mdc"))
+    files = sorted(root.rglob("*.md"))
     return [path for path in files if ".venv" not in path.parts and ".scratch" not in path.parts]
 
 

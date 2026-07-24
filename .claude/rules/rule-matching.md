@@ -6,8 +6,6 @@ paths:
 
 # Семантика `.fs-checker` и проверки
 
-> Claude-эквивалент [`.cursor/rules/rule-matching.mdc`](../../.cursor/rules/rule-matching.mdc). Применяется при работе с `src/fs_tools/checker/rule.py`, `src/fs_tools/checker/engine.py`.
-
 `.fs-checker` — gitignore-подобный синтаксис с **инвертированным** смыслом: строки
 задают пути, которые ОБЯЗАНЫ существовать. Разбор — `fs_tools/checker/rule.py`,
 проверка — `fs_tools/checker/engine.py`. Файл правил можно указать флагом

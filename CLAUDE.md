@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Справочник и правила проекта для Claude Code — эквивалент `.cursor/rules/` для Cursor.
+Справочник и правила проекта для Claude Code.
 
 ## Обзор
 
@@ -41,10 +41,9 @@ src/fs_tools/
 
 ## Правила проекта
 
-Детальные политики — в `.claude/rules/` (перенесены из `.cursor/rules/*.mdc`,
-содержание синхронизировано):
+Детальные политики — в `.claude/rules/`:
 
-- [`.claude/rules/agents-format.md`](.claude/rules/agents-format.md) — канонический скелет `AGENTS.md`/`CLAUDE.md` и формат файла-правила;
+- [`.claude/rules/agents-format.md`](.claude/rules/agents-format.md) — канонический скелет `CLAUDE.md` и формат файла-правила;
 - [`.claude/rules/audit-governor.md`](.claude/rules/audit-governor.md) — единый контракт аудита правок и всего проекта; практический запуск — skill [`audit-governor`](.claude/skills/audit-governor/SKILL.md);
 - [`.claude/rules/collaboration-boundaries.md`](.claude/rules/collaboration-boundaries.md) — границы работы агента и стиль коммуникации с пользователем;
 - [`.claude/rules/comments-style.md`](.claude/rules/comments-style.md) — стиль комментариев в коде и выравнивание inline-комментариев в документации;
@@ -63,27 +62,16 @@ src/fs_tools/
 - [`.claude/rules/readme-format.md`](.claude/rules/readme-format.md) — формат вводной части `README.md` (секция «Обзор»);
 - [`.claude/rules/rsync-mapping.md`](.claude/rules/rsync-mapping.md) — трансляция include/exclude в фильтры rsync (`syncher`);
 - [`.claude/rules/rule-matching.md`](.claude/rules/rule-matching.md) — семантика `.fs-checker`, разворачивание и негативы (`checker`);
-- [`.claude/rules/rules-sync.md`](.claude/rules/rules-sync.md) — двусторонняя синхронизация правил Cursor (`.mdc`) и Claude (`.md`);
 - [`.claude/rules/scheme-format.md`](.claude/rules/scheme-format.md) — формат `.fs-schemer.toml` и модель движка `schemer`;
 - [`.claude/rules/testing.md`](.claude/rules/testing.md) — тесты режимов, обязательные проверки, демо-инварианты.
 
-Список — в алфавитном порядке файлов, синхронно с картой в
-[`rules-sync.md`](.claude/rules/rules-sync.md) и таблицей «Правила проекта»
-в [`AGENTS.md`](AGENTS.md). Перед правками в соответствующей области —
-прочитать релевантное правило.
+Список — в алфавитном порядке файлов, синхронно с составом каталога
+`.claude/rules/`. Перед правками в соответствующей области — прочитать
+релевантное правило.
 Событийные процедуры (не файловый паттерн, а момент рабочего процесса) вынесены
 в skills, а не в правила: [`audit-governor`](.claude/skills/audit-governor/SKILL.md),
 [`commit-hygiene`](.claude/skills/commit-hygiene/SKILL.md) (перед `git commit`/`git push`),
-[`release-notes`](.claude/skills/release-notes/SKILL.md) (при выпуске релиза GitHub);
-Cursor-эквиваленты — в `.cursor/skills/`.
-
-## Синхронизация с Cursor
-
-Проект поддерживает оба редактора: `.cursor/rules/*.mdc` (Cursor) и
-`.claude/rules/*.md` (Claude Code) содержат один и тот же канон.
-Синхронизация двусторонняя: Cursor → Claude и Claude → Cursor — правка,
-начатая в любом из двух наборов, переносится в парный в этом же шаге, не
-«потом» (см. [`.claude/rules/rules-sync.md`](.claude/rules/rules-sync.md)).
+[`release-notes`](.claude/skills/release-notes/SKILL.md) (при выпуске релиза GitHub).
 
 ## Рабочий процесс
 
@@ -102,7 +90,7 @@ Cursor-эквиваленты — в `.cursor/skills/`.
 7. **Test** — полный цикл: `pytest`, `pylint --persistent=n --recursive=y src tests/*`, `ruff check .`,
    `mypy --strict -p fs_tools`;
 8. **Sync docs** — по матрице [`docs-consistency-matrix.md`](.claude/rules/docs-consistency-matrix.md):
-   правила (оба каталога) → `AGENTS.md`/`CLAUDE.md` → `README.md`.
+   правила `.claude/rules/` → `CLAUDE.md` → `README.md`.
 
 ## Команды
 
@@ -160,12 +148,11 @@ pip install -e ".[normalizer,checker,syncher,schemer,dev]"             # editabl
   режимом (нормализатор его не переименовывает, `syncher` не передаёт, `schemer` не
   считает `loose_file`) — как скрытый конфиг по имени по умолчанию.
 - **Консистентность**: изменение поведения синхронизирует код, тесты, примеры и
-  документацию. Детали и осознанные допущения — в правилах проекта (`.claude/rules/`
-  для Claude Code; `.cursor/rules/` для Cursor).
+  документацию. Детали и осознанные допущения — в правилах проекта (`.claude/rules/`).
 - **Именование**: канон читаемых описательных имён (`snake_case`, без обрезки и без
   искусственной ровности длин) и карта симметрии режимов зафиксированы в
-  `.claude/rules/naming-symmetry.md` (Cursor: `.cursor/rules/naming-symmetry.mdc`),
-  включая допустимые идиомы и контракты stdlib/протоколов.
+  `.claude/rules/naming-symmetry.md`, включая допустимые идиомы и контракты
+  stdlib/протоколов.
 - **Запрет `AugAssign/Add`**: инкрементальное сложение не используем; вместо него
   пишем явную форму `name = name + value`. Контроль закреплён тестом
   `tests/shared/test_no_augassign.py`.
@@ -213,8 +200,7 @@ pip install -e ".[normalizer,checker,syncher,schemer,dev]"             # editabl
 
 Не угадывать при неясности, не коммитить/push без явной просьбы, не раздувать
 scope, не трогать сторонние пакеты, не переформатировать вне задачи. Детали —
-[`collaboration-boundaries.md`](.claude/rules/collaboration-boundaries.md)
-(Cursor: [`collaboration-boundaries.mdc`](.cursor/rules/collaboration-boundaries.mdc)).
+[`collaboration-boundaries.md`](.claude/rules/collaboration-boundaries.md).
 
 ## Коммуникация
 
@@ -226,8 +212,8 @@ scope, не трогать сторонние пакеты, не перефор�
 - Для аудитов использовать project skill `audit-governor` с режимами `audit changed` и
   `audit full`.
 - Единый контракт аудита закреплён в skill `audit-governor`
-  (Claude Code: `.claude/skills/audit-governor/`; Cursor: `.cursor/rules/audit-governor.mdc`);
-  его требования обязательны при любом запросе аудита.
+  (`.claude/skills/audit-governor/`); его требования обязательны при любом
+  запросе аудита.
 - В режиме `audit changed` проверять весь набор правок: staged/unstaged/untracked, все
   коммиты ветки от base (`main`/`master`) и итоговый diff; не ограничиваться последним
   коммитом.
@@ -237,4 +223,4 @@ scope, не трогать сторонние пакеты, не перефор�
   `.venv/bin/python -m ruff check .`,
   `.venv/bin/python -m mypy --strict -p fs_tools`.
 - Аудит обязателен по всем пластам: код, тесты, examples, docs, комментарии, rules и
-  `AGENTS.md`.
+  `CLAUDE.md`.

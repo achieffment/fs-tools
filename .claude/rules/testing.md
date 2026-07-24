@@ -6,9 +6,7 @@ paths:
 
 # Тесты режимов
 
-> Claude-эквивалент [`.cursor/rules/testing.mdc`](../../.cursor/rules/testing.mdc). Применяется при работе с `tests/**`/`examples/**`.
-
-Дополняет раздел «Тесты» в [AGENTS.md](../../AGENTS.md).
+Дополняет раздел «Тесты» в [CLAUDE.md](../../CLAUDE.md).
 
 Раскладка тестов зеркалит пакет (файл `test_<module>.py` на модуль): нормализатор —
 `test_name.py`, `test_safety.py`, `test_engine.py` (FsNormalizer e2e), `test_ignore.py`,
@@ -51,11 +49,9 @@ paths:
 - `tests/shared/test_notify.py` — общая логика веб-хука (`shared.notify`): чтение
   конфигурации из env, https-only, lazy `requests`, Bearer-заголовок, гашение
   сетевых ошибок.
-- `tests/shared/test_rules_consistency.py` — автоматически проверяет инвариант
-  [`rules-sync.md`](rules-sync.md): симметрия пар `.claude/rules/*.md` ↔
-  `.cursor/rules/*.mdc`, идентичный (алфавитный) порядок правил в `CLAUDE.md`,
-  таблице «Правила проекта» `AGENTS.md` и карте `rules-sync.md`, наличие
-  blockquote-ссылки на парный `.mdc` и frontmatter в каждом `.mdc`. Это
+- `tests/shared/test_rules_consistency.py` — автоматически проверяет, что
+  список правил в `CLAUDE.md` перечисляет весь состав каталога
+  `.claude/rules/` в едином алфавитном порядке (по имени файла). Это
   постоянный regression-барьер вместо ручной сверки на каждом аудите.
 
 Обязательные виды проверки:

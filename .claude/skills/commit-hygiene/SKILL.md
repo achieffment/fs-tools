@@ -82,10 +82,10 @@ description: Use before `git commit`/`git push`, or when asked to check for leak
 
 ### Примеры из фактической истории (ориентир, не текст для копирования)
 
-    chore(audit): fix stale description and rules-sync drift found in full audit
+    chore(audit): fix stale description found in full audit
     refactor(shared): rename journal file .fs-log to .fs-log.log
     feat(schemer): filter default_rule content-check by file extension
-    docs(rules): sync naming-symmetry cross-link in Cursor scheme-format rule
+    docs(rules): sync naming-symmetry cross-link in scheme-format rule
 
 ## Порядок действий при подготовке коммита
 

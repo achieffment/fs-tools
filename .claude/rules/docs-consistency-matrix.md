@@ -7,8 +7,6 @@ paths:
 
 # Матрица изменений и распределение по пакетам
 
-> Claude-эквивалент [`.cursor/rules/docs-consistency-matrix.mdc`](../../.cursor/rules/docs-consistency-matrix.mdc). Применяется при работе с `src/fs_tools/**`/`tests/**`/`examples/**`.
-
 Детализация раздела «Роли артефактов» [`docs-consistency.md`](docs-consistency.md)
 для конкретных типов изменений в коде/тестах/examples.
 
@@ -31,7 +29,7 @@ paths:
 | Логика offload (`[[backup]]`)                                                     | `syncher/offload.py`                                                                                                                                                | [`offload-safety.md`](offload-safety.md)                                                                                                               |
 | Формат `.fs-schemer.toml` / модель групп                                          | `schemer/config.py`                                                                                                                                                 | [`scheme-format.md`](scheme-format.md)                                                                                                                 |
 | Модель движка `schemer` (F1–F15)                                                  | `schemer/engine.py`                                                                                                                                                 | [`scheme-format.md`](scheme-format.md)                                                                                                                 |
-| Новое/удалённое правило Cursor/Claude                                             | `tests/shared/test_rules_consistency.py`                                                                                                                            | [`rules-sync.md`](rules-sync.md) — карта соответствия (обе версии); `AGENTS.md`/`CLAUDE.md`                                                            |
+| Новое/удалённое правило                                                           | `tests/shared/test_rules_consistency.py`                                                                                                                            | список правил в `CLAUDE.md` (алфавитный порядок = состав каталога `.claude/rules/`)                                                                    |
 
 Распределение по пакетам (`src/fs_tools/`):
 

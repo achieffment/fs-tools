@@ -5,8 +5,6 @@ paths:
 
 # Формат `.fs-schemer.toml` и модель движка `schemer`
 
-> Claude-эквивалент [`.cursor/rules/scheme-format.mdc`](../../.cursor/rules/scheme-format.mdc). Применяется при работе с `src/fs_tools/schemer/*`.
-
 Конфиг `.fs-schemer.toml` лежит в каталоге, который передаётся режиму (аргумент
 `run(root)` либо `pick_directory()`) — по аналогии с `.fs-syncher.toml`/`.fs-checker`.
 По умолчанию этот же каталог и обходится проверкой. Разбор — `tomllib`, модель —

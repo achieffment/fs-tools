@@ -5,8 +5,6 @@ paths:
 
 # Offload: безопасность локального удаления
 
-> Claude-эквивалент [`.cursor/rules/offload-safety.mdc`](../../.cursor/rules/offload-safety.mdc). Применяется при работе с `src/fs_tools/syncher/*`.
-
 Профиль `[[backup]]` выгружает каталог на сервер и при `after_push` ∈ {`delete`,
 `archive`} убирает локальные файлы. Реализация — `syncher/offload.py`. Главный
 инвариант: **локальный файл удаляется/переносится только после подтверждённой

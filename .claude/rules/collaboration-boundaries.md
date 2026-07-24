@@ -1,7 +1,5 @@
 # Границы работы и коммуникация
 
-> Claude-эквивалент [`.cursor/rules/collaboration-boundaries.mdc`](../../.cursor/rules/collaboration-boundaries.mdc). Применяется всегда.
-
 ## Границы
 
 - Не угадывай — спроси при неясности.

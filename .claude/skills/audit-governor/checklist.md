@@ -11,7 +11,6 @@
 
 ## Источники истины
 
-- `AGENTS.md`
 - `README.md`
 - `examples/README.md`
 - `examples/checker/README.md`
@@ -19,16 +18,15 @@
 - `examples/syncher/README.md`
 - `examples/schemer/README.md`
 - `pyproject.toml`
-- `CLAUDE.md` (корневой: индекс со ссылками на `.claude/rules/*.md`,
-  `@`-импорт `AGENTS.md`)
-- `.claude/rules/*.md` (22 файла — 1:1 адаптация `.cursor/rules/*.mdc`):
+- `CLAUDE.md` (корневой: индекс со ссылками на `.claude/rules/*.md`)
+- `.claude/rules/*.md` (21 файл):
   `agents-format.md`, `audit-governor.md`, `collaboration-boundaries.md`,
   `comments-style.md`, `config-format.md`, `cross-platform-safety.md`,
   `date-rule.md`, `docs-consistency.md`, `docs-consistency-matrix.md`,
   `examples.md`, `external-references.md`, `imports.md`,
   `lazy-import-order.md`, `naming-symmetry.md`, `offload-safety.md`,
   `path-matching.md`, `readme-format.md`, `rsync-mapping.md`,
-  `rule-matching.md`, `rules-sync.md`, `scheme-format.md`, `testing.md`
+  `rule-matching.md`, `scheme-format.md`, `testing.md`
 - `.claude/skills/*/SKILL.md` — событийные процедуры вне файлового паттерна:
   `commit-hygiene` (перед `git commit`/`git push`), `release-notes` (при
   выпуске релиза GitHub)
@@ -66,12 +64,10 @@
   разными профилями опорной колонки — точные параметры в
   `.claude/rules/comments-style.md`.
 - Проверить, что `tests/shared/test_rules_consistency.py` проходит в составе
-  `pytest`: симметрия пар `.claude/rules/*.md` ↔ `.cursor/rules/*.mdc`,
-  идентичный порядок правил в `CLAUDE.md`/`AGENTS.md`/`rules-sync.md`,
-  blockquote-ссылка и frontmatter в каждом файле-правиле (см.
-  `.claude/rules/rules-sync.md`) — это регрессионный барьер именно от того
-  типа расхождений, которые ранее находились только вручную на разных
-  прогонах аудита.
+  `pytest`: список правил в `CLAUDE.md` перечисляет весь состав каталога
+  `.claude/rules/` в едином алфавитном порядке — это регрессионный барьер
+  именно от того типа расхождений, которые ранее находились только вручную на
+  разных прогонах аудита.
 - Проверить локальные naming-пары:
   - `source_rel/target_rel` в `normalizer/engine.py`;
   - `normalizer_cli_args/add_normalizer_argument/normalizer_argv_from_namespace` в
@@ -132,5 +128,5 @@
 - Комментарии соответствуют правилам и не раздуты.
 - Кроссплатформенность и безопасность соблюдены.
 - Нет необоснованных suppression-комментариев.
-- При необходимости обновлены `CLAUDE.md`/`.claude/rules/*.md` и/или
-  `AGENTS.md` минимально и по факту.
+- При необходимости обновлены `CLAUDE.md`/`.claude/rules/*.md` минимально и по
+  факту.

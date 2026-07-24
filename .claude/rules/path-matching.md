@@ -6,8 +6,6 @@ paths:
 
 # Фильтр путей `.fs-normalizer` (gitignore-семантика)
 
-> Claude-эквивалент [`.cursor/rules/path-matching.mdc`](../../.cursor/rules/path-matching.mdc). Применяется при работе с `src/fs_tools/normalizer/ignore.py`, `src/fs_tools/normalizer/engine.py`.
-
 Фильтр (`fs_tools/normalizer/ignore.py`) — настоящая `.gitignore`-семантика поверх
 `pathspec`. Инварианты приняты намеренно — НЕ «чинить» без явной задачи.
 

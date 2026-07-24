@@ -107,5 +107,4 @@ description: Use when cutting a new GitHub release or editing the description of
 
 Этот skill описывает GitHub release notes — не связан со skill
 [`commit-hygiene`](../commit-hygiene/SKILL.md) (стилистика самих
-commit-сообщений) и не требует правки кода/тестов; при изменении канона —
-обновить и парный `.cursor/skills/release-notes/SKILL.md`.
+commit-сообщений) и не требует правки кода/тестов.

@@ -5,8 +5,6 @@ paths:
 
 # Формат `.fs-syncher.toml`
 
-> Claude-эквивалент [`.cursor/rules/config-format.mdc`](../../.cursor/rules/config-format.mdc). Применяется при работе с `src/fs_tools/syncher/*`.
-
 Конфиг лежит в корне синхронизируемого каталога (путь — позиционный аргумент CLI). Его можно указать и флагом `-c/--config PATH` с произвольным именем: корень запуска = каталог этого файла (см. `shared/cli.py`, `resolve_run_target`); `load_config` читает именно его, а сам файл исключается из передачи наравне с `.fs-syncher.toml` (`Profile.config_name`, см. `rsync-mapping.md`).
 Разбор — стандартный `tomllib` (Python 3.11+). Модель — `syncher/config.py`.
 
