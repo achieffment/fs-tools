@@ -15,7 +15,9 @@ CONFIG_NAME = ".fs-sch.toml"
 
 _DEFAULT_EXCLUDE_PREFIX = "_"
 
-_FOLDER_MODES = ("equals", "contains")
+_RULE_MODES = ("text", "folder")
+
+_MATCH_TYPES = ("equals", "contains")
 
 
 class SchemeConfigError(Exception):
@@ -23,37 +25,26 @@ class SchemeConfigError(Exception):
 
 
 @dataclass(frozen=True)
-class FolderNameSpec:
-    """Ожидание строки, построенное от имени папки: `prefix` + <имя папки> + `suffix`.
-
-    Альтернатива литеральному `text` в `ContentRule`: вместо фиксированной строки
-    ожидание вычисляется из имени папки, в которой лежит файл (для `group.file` и
-    `default_rule` это всегда сама групповая папка). Позиция строки задаётся `line`
-    родительского `ContentRule`, поэтому уровень заголовка регулируется `prefix`
-    (`"# "` — H1, `"## "` — H2 и т.д.). `mode`:
-
-    - `equals` (дефолт) — строка целиком равна `prefix + имя_папки + suffix`
-      (точное совпадение заголовка вида «# <Имя>»);
-    - `contains` — этот шаблон входит в строку как подстрока (гибкая проверка «в
-      строке где-то встречается имя папки»; с пустыми `prefix`/`suffix` — просто
-      вхождение имени).
-
-    `prefix`/`suffix` по умолчанию пустые: `equals` без них требует строку, равную
-    имени папки; `contains` без них — вхождение имени папки в строку.
-    """
-
-    prefix: str = ""
-    suffix: str = ""
-    mode: str = "equals"
-
-
-@dataclass(frozen=True)
 class ContentRule:
     """Контент-правило: 1-based номер строки и её ожидаемое содержимое.
 
-    Ожидание задаётся ровно одним из двух взаимоисключающих способов: `text` —
-    точный литеральный текст строки; `folder` — шаблон от имени папки (см.
-    `FolderNameSpec`). Ровно одно из полей непусто (гарантируется валидацией).
+    Ожидание собирается из плоских параметров `prefix` + <база> + `suffix`, где
+    база зависит от `mode`:
+
+    - `mode = "text"` (дефолт) — база берётся из литерала `text` (обязателен и
+      непуст при этом режиме; при `mode = "folder"` — запрещён);
+    - `mode = "folder"` — база вычисляется из имени папки, в которой лежит файл
+      (для `group.file`/`default_rule` это всегда сама групповая папка); уровень
+      заголовка регулируется `prefix` (`"# "` — H1, `"## "` — H2 и т.д.).
+
+    Способ сравнения строки с ожиданием задаёт `match_type` (TOML-ключ `type`):
+
+    - `equals` (дефолт) — строка `line` целиком равна ожиданию;
+    - `contains` — ожидание лишь входит в строку `line` как подстрока.
+
+    `prefix`/`suffix` по умолчанию пустые и применяются к обоим режимам (напр.
+    `mode = "text", type = "contains", text = "Заметки", prefix = "# "` требует
+    вхождения подстроки «# Заметки»).
 
     `extensions`/`exclude_extensions` имеют смысл только у `default_rule` (у
     `group.file` правило и так адресовано конкретному имени файла) — ограничивают
@@ -69,8 +60,11 @@ class ContentRule:
     """
 
     line: int
+    mode: str = "text"
+    match_type: str = "equals"
     text: str | None = None
-    folder: FolderNameSpec | None = None
+    prefix: str = ""
+    suffix: str = ""
     extensions: frozenset[str] | None = None
     exclude_extensions: frozenset[str] | None = None
 
@@ -170,41 +164,43 @@ def _build_extension_set(value: Any, where: str, field_name: str) -> frozenset[s
     return frozenset(result)
 
 
-def _build_folder_spec(value: Any, where: str) -> FolderNameSpec:
-    if not isinstance(value, dict):
-        raise SchemeConfigError(f"{where}: поле «folder» должно быть таблицей")
-    place = f"{where}, folder"
-    prefix = ""
-    if (val := value.get("prefix")) is not None:
-        prefix = _as_str(val, place, "prefix")
-    suffix = ""
-    if (val := value.get("suffix")) is not None:
-        suffix = _as_str(val, place, "suffix")
-    mode = "equals"
-    if (val := value.get("mode")) is not None:
-        mode = _as_str(val, place, "mode")
-        if mode not in _FOLDER_MODES:
-            allowed = ", ".join(_FOLDER_MODES)
-            raise SchemeConfigError(f"{place}: «mode» = «{mode}», допустимо: {allowed}")
-    return FolderNameSpec(prefix=prefix, suffix=suffix, mode=mode)
-
-
 def _build_content_rule(bare: dict[str, Any], where: str) -> ContentRule:
     line = _as_int(bare.get("line"), where, "line")
     if line < 1:
         raise SchemeConfigError(f"{where}: поле «line» должно быть ≥ 1")
+
+    mode = "text"
+    if (val := bare.get("mode")) is not None:
+        mode = _as_str(val, where, "mode")
+        if mode not in _RULE_MODES:
+            allowed = ", ".join(_RULE_MODES)
+            raise SchemeConfigError(f"{where}: «mode» = «{mode}», допустимо: {allowed}")
+
+    match_type = "equals"
+    if (val := bare.get("type")) is not None:
+        match_type = _as_str(val, where, "type")
+        if match_type not in _MATCH_TYPES:
+            allowed = ", ".join(_MATCH_TYPES)
+            raise SchemeConfigError(f"{where}: «type» = «{match_type}», допустимо: {allowed}")
+
+    prefix = ""
+    if (val := bare.get("prefix")) is not None:
+        prefix = _as_str(val, where, "prefix")
+    suffix = ""
+    if (val := bare.get("suffix")) is not None:
+        suffix = _as_str(val, where, "suffix")
+
     text_bare = bare.get("text")
-    folder_bare = bare.get("folder")
-    if (text_bare is None) == (folder_bare is None):
-        raise SchemeConfigError(f"{where}: задайте ровно одно из «text» или «folder»")
     text: str | None = None
-    folder: FolderNameSpec | None = None
-    if text_bare is not None:
+    if mode == "text":
+        if text_bare is None:
+            raise SchemeConfigError(f"{where}: при «mode» = «text» обязателен «text»")
         text = _as_str(text_bare, where, "text")
         if not text:
             raise SchemeConfigError(f"{where}: поле «text» не может быть пустым")
-    else:
-        folder = _build_folder_spec(folder_bare, where)
+    elif text_bare is not None:
+        raise SchemeConfigError(f"{where}: при «mode» = «folder» поле «text» недопустимо")
+
     extensions: frozenset[str] | None = None
     if (val := bare.get("extensions")) is not None:
         extensions = _build_extension_set(val, where, "extensions")
@@ -213,8 +209,11 @@ def _build_content_rule(bare: dict[str, Any], where: str) -> ContentRule:
         exclude_extensions = _build_extension_set(val, where, "exclude_extensions")
     return ContentRule(
         line=line,
+        mode=mode,
+        match_type=match_type,
         text=text,
-        folder=folder,
+        prefix=prefix,
+        suffix=suffix,
         extensions=extensions,
         exclude_extensions=exclude_extensions,
     )

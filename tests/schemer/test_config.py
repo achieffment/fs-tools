@@ -165,52 +165,63 @@ def test_default_rule_extensions_without_dot_raises(
 
 
 def test_folder_rule_defaults_parsed(write_scheme_toml: Callable[[str], Path]) -> None:
-    """folder без полей -> FolderNameSpec(prefix='', suffix='', mode='equals')."""
+    """mode='folder' без прочих полей -> prefix='', suffix='', type='equals', text=None."""
     root = write_scheme_toml(
         '[[group]]\n'
         'name = "G"\n'
-        'default_rule = { line = 1, folder = {} }\n'
+        'default_rule = { line = 1, mode = "folder" }\n'
     )
     group = load_scheme_config(root).group_by_name("G")
     assert group is not None
     assert group.default_rule is not None
     rule = group.default_rule
     assert rule.text is None
-    assert rule.folder is not None
-    assert (rule.folder.prefix, rule.folder.suffix, rule.folder.mode) == ("", "", "equals")
+    assert (rule.mode, rule.match_type, rule.prefix, rule.suffix) == ("folder", "equals", "", "")
 
 
 def test_folder_rule_full_parsed(write_scheme_toml: Callable[[str], Path]) -> None:
-    """folder с prefix/suffix/mode разбирается в FolderNameSpec."""
+    """mode/type/prefix/suffix при mode='folder' разбираются в плоские поля ContentRule."""
     root = write_scheme_toml(
-        '[[group]]\n'
-        'name = "G"\n\n'
-        '  [[group.file]]\n'
-        '  name = "_main.md"\n'
-        '  line = 1\n'
-        '  folder = { prefix = "## ", suffix = " —", mode = "contains" }\n'
+        '[[group]]\nname = "G"\ndefault_rule = { line = 1, mode = "folder", '
+        'type = "contains", prefix = "## ", suffix = " —" }\n'
     )
     group = load_scheme_config(root).group_by_name("G")
     assert group is not None
-    (main_file,) = group.files_by_name("_main.md")
-    spec = main_file.rule.folder
-    assert spec is not None
-    assert (spec.prefix, spec.suffix, spec.mode) == ("## ", " —", "contains")
-    assert main_file.rule.text is None
+    assert group.default_rule is not None
+    rule = group.default_rule
+    assert rule.text is None
+    assert (rule.mode, rule.match_type, rule.prefix, rule.suffix) == (
+        "folder", "contains", "## ", " —",
+    )
 
 
-def test_folder_and_text_together_raises(write_scheme_toml: Callable[[str], Path]) -> None:
-    """text и folder вместе -> ошибка (ровно одно из двух)."""
+def test_text_rule_prefix_and_type_parsed(write_scheme_toml: Callable[[str], Path]) -> None:
+    """mode='text' допускает prefix/suffix/type — параметры унифицированы с folder."""
     root = write_scheme_toml(
         '[[group]]\nname = "G"\n'
-        'default_rule = { line = 1, text = "# X", folder = {} }\n'
+        'default_rule = { line = 2, type = "contains", text = "Текст", prefix = "# " }\n'
+    )
+    group = load_scheme_config(root).group_by_name("G")
+    assert group is not None
+    assert group.default_rule is not None
+    rule = group.default_rule
+    assert (rule.mode, rule.match_type, rule.text, rule.prefix) == (
+        "text", "contains", "Текст", "# ",
+    )
+
+
+def test_folder_mode_with_text_raises(write_scheme_toml: Callable[[str], Path]) -> None:
+    """mode='folder' + text -> ошибка (text недопустим при folder)."""
+    root = write_scheme_toml(
+        '[[group]]\nname = "G"\n'
+        'default_rule = { line = 1, mode = "folder", text = "# X" }\n'
     )
     with pytest.raises(SchemeConfigError):
         load_scheme_config(root)
 
 
-def test_neither_text_nor_folder_raises(write_scheme_toml: Callable[[str], Path]) -> None:
-    """Ни text, ни folder -> ошибка (правило без ожидания бессмысленно)."""
+def test_text_mode_without_text_raises(write_scheme_toml: Callable[[str], Path]) -> None:
+    """mode='text' (дефолт) без text -> ошибка (правило без ожидания бессмысленно)."""
     root = write_scheme_toml(
         '[[group]]\nname = "G"\ndefault_rule = { line = 1 }\n'
     )
@@ -218,20 +229,20 @@ def test_neither_text_nor_folder_raises(write_scheme_toml: Callable[[str], Path]
         load_scheme_config(root)
 
 
-def test_folder_not_a_table_raises(write_scheme_toml: Callable[[str], Path]) -> None:
-    """folder не таблица -> ошибка."""
+def test_unknown_mode_raises(write_scheme_toml: Callable[[str], Path]) -> None:
+    """mode вне {text, folder} -> ошибка."""
     root = write_scheme_toml(
-        '[[group]]\nname = "G"\ndefault_rule = { line = 1, folder = "x" }\n'
+        '[[group]]\nname = "G"\ndefault_rule = { line = 1, mode = "auto" }\n'
     )
     with pytest.raises(SchemeConfigError):
         load_scheme_config(root)
 
 
-def test_folder_unknown_mode_raises(write_scheme_toml: Callable[[str], Path]) -> None:
-    """folder.mode вне {equals, contains} -> ошибка."""
+def test_unknown_type_raises(write_scheme_toml: Callable[[str], Path]) -> None:
+    """type вне {equals, contains} -> ошибка."""
     root = write_scheme_toml(
         '[[group]]\nname = "G"\n'
-        'default_rule = { line = 1, folder = { mode = "startswith" } }\n'
+        'default_rule = { line = 1, mode = "folder", type = "startswith" }\n'
     )
     with pytest.raises(SchemeConfigError):
         load_scheme_config(root)

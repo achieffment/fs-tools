@@ -149,8 +149,9 @@ pip install -e ".[normalizer,checker,syncher,schemer,dev]"             # editabl
   и [`offload-safety.md`](.claude/rules/offload-safety.md).
 - **Проверка схемы (`schemer`)**: read-only, коды возврата `0/1/2` (без
   «предупреждения» — статус только `ok`/`error`). Ожидание строки контент-правила —
-  литеральный `text` **или** `folder = {prefix, suffix, mode}` (сопоставление с именем
-  папки: `equals`/`contains`). Подробности —
+  плоские параметры `prefix` + база + `suffix`: база — литеральный `text`
+  (`mode = text`, дефолт) **или** имя папки (`mode = folder`); сравнение —
+  `type = equals`/`contains`. Подробности —
   [`scheme-format.md`](.claude/rules/scheme-format.md).
 - **Путь к конфигу (`-c/--config`)**: во всех режимах флаг задаёт файл конфигурации с
   произвольным именем (несколько конфигов в одной папке); корень запуска = его каталог,

@@ -457,14 +457,15 @@ def test_default_rule_extensions_case_insensitive(
 def test_folder_rule_equals_matches_group_name(
     make_tree: Callable[[Iterable[str]], Path],
 ) -> None:
-    """folder equals: строка 1 == prefix + имя папки; при совпадении нарушений нет."""
+    """mode=folder, type=equals: строка 1 == prefix + имя папки; при совпадении нарушений нет."""
     config = parse_scheme_config(
         '[[group]]\n'
         'name = "Learn"\n\n'
         '  [[group.file]]\n'
         '  name = "_main.md"\n'
         '  line = 1\n'
-        '  folder = { prefix = "# " }\n'
+        '  mode = "folder"\n'
+        '  prefix = "# "\n'
     )
     root = make_tree(["Topic/Learn/"])
     _write(root, "Topic/Learn/_main.md", "# Learn\n")
@@ -474,14 +475,15 @@ def test_folder_rule_equals_matches_group_name(
 def test_folder_rule_equals_mismatch_reports_built_expected(
     make_tree: Callable[[Iterable[str]], Path],
 ) -> None:
-    """folder equals: несовпадение -> bad_header с ожиданием, собранным из имени папки."""
+    """mode=folder, equals: несовпадение -> bad_header с ожиданием, собранным из имени папки."""
     config = parse_scheme_config(
         '[[group]]\n'
         'name = "Learn"\n\n'
         '  [[group.file]]\n'
         '  name = "_main.md"\n'
         '  line = 1\n'
-        '  folder = { prefix = "# " }\n'
+        '  mode = "folder"\n'
+        '  prefix = "# "\n'
     )
     root = make_tree(["Topic/Learn/"])
     _write(root, "Topic/Learn/_main.md", "# Другое\n")
@@ -504,7 +506,8 @@ def test_folder_rule_heading_level_via_prefix(
         '  [[group.file]]\n'
         '  name = "_main.md"\n'
         '  line = 1\n'
-        '  folder = { prefix = "## " }\n'
+        '  mode = "folder"\n'
+        '  prefix = "## "\n'
     )
     root = make_tree(["Topic/Learn/"])
     _write(root, "Topic/Learn/_main.md", "## Learn\n")
@@ -514,14 +517,15 @@ def test_folder_rule_heading_level_via_prefix(
 def test_folder_rule_contains_substring(
     make_tree: Callable[[Iterable[str]], Path],
 ) -> None:
-    """folder contains: имя папки достаточно встретить как подстроку строки."""
+    """mode=folder, type=contains: имя папки достаточно встретить как подстроку строки."""
     config = parse_scheme_config(
         '[[group]]\n'
         'name = "Learn"\n\n'
         '  [[group.file]]\n'
         '  name = "_main.md"\n'
         '  line = 1\n'
-        '  folder = { mode = "contains" }\n'
+        '  mode = "folder"\n'
+        '  type = "contains"\n'
     )
     root = make_tree(["Topic/Learn/"])
     _write(root, "Topic/Learn/_main.md", "Раздел про Learn и прочее\n")
@@ -531,14 +535,15 @@ def test_folder_rule_contains_substring(
 def test_folder_rule_contains_missing_substring_reports(
     make_tree: Callable[[Iterable[str]], Path],
 ) -> None:
-    """folder contains: имя папки отсутствует в строке -> bad_header."""
+    """mode=folder, contains: имя папки отсутствует в строке -> bad_header."""
     config = parse_scheme_config(
         '[[group]]\n'
         'name = "Learn"\n\n'
         '  [[group.file]]\n'
         '  name = "_main.md"\n'
         '  line = 1\n'
-        '  folder = { mode = "contains" }\n'
+        '  mode = "folder"\n'
+        '  type = "contains"\n'
     )
     root = make_tree(["Topic/Learn/"])
     _write(root, "Topic/Learn/_main.md", "совсем другое\n")
@@ -548,11 +553,11 @@ def test_folder_rule_contains_missing_substring_reports(
 def test_folder_rule_default_rule_applies_to_plain_files(
     make_tree: Callable[[Iterable[str]], Path],
 ) -> None:
-    """folder в default_rule распространяется на обычные файлы группы."""
+    """mode=folder в default_rule распространяется на обычные файлы группы."""
     config = parse_scheme_config(
         '[[group]]\n'
         'name = "Learn"\n'
-        'default_rule = { line = 1, folder = { prefix = "# " } }\n'
+        'default_rule = { line = 1, mode = "folder", prefix = "# " }\n'
     )
     root = make_tree(["Topic/Learn/"])
     _write(root, "Topic/Learn/a.md", "# Learn\n")
@@ -565,14 +570,15 @@ def test_folder_rule_default_rule_applies_to_plain_files(
 def test_folder_rule_missing_line_uses_built_expected(
     make_tree: Callable[[Iterable[str]], Path],
 ) -> None:
-    """folder: файл короче нужной строки -> missing_line с ожиданием от имени папки."""
+    """mode=folder: файл короче нужной строки -> missing_line с ожиданием от имени папки."""
     config = parse_scheme_config(
         '[[group]]\n'
         'name = "Learn"\n\n'
         '  [[group.file]]\n'
         '  name = "_main.md"\n'
         '  line = 3\n'
-        '  folder = { prefix = "## " }\n'
+        '  mode = "folder"\n'
+        '  prefix = "## "\n'
     )
     root = make_tree(["Topic/Learn/"])
     _write(root, "Topic/Learn/_main.md", "line1\n")
@@ -582,6 +588,32 @@ def test_folder_rule_missing_line_uses_built_expected(
     ]
     assert vio.kind == "missing_line"
     assert vio.expected == "## Learn"
+
+
+def test_text_rule_prefix_and_contains_unified(
+    make_tree: Callable[[Iterable[str]], Path],
+) -> None:
+    """mode=text + prefix + type=contains: ожидание prefix+text ищется как подстрока строки."""
+    config = parse_scheme_config(
+        '[[group]]\n'
+        'name = "Notes"\n\n'
+        '  [[group.file]]\n'
+        '  name = "_main.md"\n'
+        '  line = 2\n'
+        '  type = "contains"\n'
+        '  text = "Текст"\n'
+        '  prefix = "# "\n'
+    )
+    root = make_tree(["Topic/Notes/"])
+    _write(root, "Topic/Notes/_main.md", "первая строка\nвступление # Текст в середине\n")
+    assert not FsSchemer(config).check(root).violations
+    _write(root, "Topic/Notes/_main.md", "первая строка\nбез нужного\n")
+    (vio,) = [
+        v for v in FsSchemer(config).check(root).violations
+        if v.path == "Topic/Notes/_main.md"
+    ]
+    assert vio.kind == "bad_header"
+    assert vio.expected == "# Текст"
 
 
 def test_default_rule_extensions_and_exclude_combined(

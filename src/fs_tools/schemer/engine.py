@@ -3,8 +3,9 @@
 Классификация узла: каталог — «групповой», если его basename совпадает с именем
 одной из групп конфига (регистрозависимо, на любой глубине); иначе — «тематический».
 Групповые узлы проверяются по F1/F4 (обязательный файл), F7/F9–F13 (опциональный
-файл с контент-правилом), F2/F3/F5/F6/F8 (контент строки `line`: литеральное
-совпадение с `text` либо шаблон от имени папки `folder` — `equals`/`contains`) и
+файл с контент-правилом), F2/F3/F5/F6/F8 (контент строки `line`: ожидание
+`prefix` + база + `suffix`, где база — литерал `text` при `mode="text"` либо имя
+папки при `mode="folder"`; сравнение — `equals`/`contains` по `type`) и
 F14 (не должна существовать пустой — рекурсивно, в т.ч. вложенные
 подпапки). Тематические узлы проверяются по F15 (файлы напрямую в узле запрещены;
 сам `.fs-sch.toml` под неё не попадает — он скрытый и отсеян общим фильтром).
@@ -96,22 +97,20 @@ def _matches_extension_filter(name: str, rule: ContentRule) -> bool:
 
 
 def _expected_text(rule: ContentRule, folder_name: str) -> str:
-    """Ожидаемый текст строки: литеральный `text` либо шаблон от имени папки.
+    """Ожидаемый текст строки: `prefix` + база + `suffix`.
 
-    Для `folder` возвращается собранный `prefix + имя_папки + suffix` — это и есть
-    ожидаемая строка (`equals`) или требуемая подстрока (`contains`); в обоих случаях
-    показывается пользователю в отчёте как «ожидается …».
+    База — литеральный `text` (`mode == "text"`) либо имя папки (`mode == "folder"`).
+    Возвращённая строка — это ожидаемая строка целиком (`equals`) или требуемая
+    подстрока (`contains`); в обоих случаях показывается в отчёте как «ожидается …».
     """
-    folder = rule.folder
-    if folder is not None:
-        return f"{folder.prefix}{folder_name}{folder.suffix}"
-    # `text` гарантированно задан валидацией (ровно одно из text/folder непусто).
-    return rule.text if rule.text is not None else ""
+    # `text` гарантированно задан валидацией при `mode == "text"`.
+    base = (rule.text if rule.text is not None else "") if rule.mode == "text" else folder_name
+    return f"{rule.prefix}{base}{rule.suffix}"
 
 
 def _line_matches(rule: ContentRule, actual: str, expected: str) -> bool:
-    """Совпадает ли строка с уже вычисленным `expected` (с учётом `folder.mode`)."""
-    if rule.folder is not None and rule.folder.mode == "contains":
+    """Совпадает ли строка с уже вычисленным `expected` (с учётом `match_type`)."""
+    if rule.match_type == "contains":
         return expected in actual
     return actual == expected
 
@@ -121,10 +120,10 @@ def _check_content(
 ) -> Violation | None:
     """Проверить строку `line` файла: `missing_line` короче, `bad_header` не совпал.
 
-    `folder_name` — имя папки, в которой лежит файл: нужно для правил с `folder`
-    (ожидание строится от него); для литеральных `text`-правил не используется. Файл
-    не удалось прочитать (нет прав, гонка удаления, не-UTF-8 содержимое) — отдельная
-    категория `read_error`, а не `missing_line`: это техническая ошибка чтения, а не
+    `folder_name` — имя папки, в которой лежит файл: нужно для правил с `mode="folder"`
+    (ожидание строится от него); для `mode="text"` не используется. Файл не удалось
+    прочитать (нет прав, гонка удаления, не-UTF-8 содержимое) — отдельная категория
+    `read_error`, а не `missing_line`: это техническая ошибка чтения, а не
     содержательное несовпадение, и текст исключения важен для диагностики.
     """
     try:
