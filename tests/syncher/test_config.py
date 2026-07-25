@@ -33,14 +33,14 @@ def test_parse_minimal_sync(tmp_path: Path) -> None:
     assert profile.name == "main"
     assert profile.kind == "sync"
     assert profile.source_path == tmp_path.resolve()
-    assert profile.delete is True            # дефолт для sync
+    assert profile.delete is True  # дефолт для sync
     assert profile.dry_run is False
     assert profile.delete_threshold == 100
     assert profile.delete_threshold_pct == 25.0
     assert profile.verify is True
     assert profile.preserve_perms is True
     assert profile.chmod is None
-    assert profile.config_name is None       # без --config стандартное имя, уже в артефактах
+    assert profile.config_name is None  # без --config стандартное имя, уже в артефактах
 
 
 def test_load_config_custom_named_file_sets_config_name(tmp_path: Path) -> None:
@@ -62,7 +62,7 @@ def test_backup_delete_default_false(tmp_path: Path) -> None:
     config = parse_config(text, tmp_path)
     profile = config.profiles[0]
     assert profile.kind == "backup"
-    assert profile.delete is False           # дефолт для backup
+    assert profile.delete is False  # дефолт для backup
     assert profile.after_push == "nothing"
 
 
@@ -89,7 +89,7 @@ def test_defaults_section_applied_and_overridden(tmp_path: Path) -> None:
     a, b = config.profiles
     assert a.compress is True and a.delete_threshold == 50
     assert a.preserve_perms is False and a.chmod == "D755,F644"
-    assert b.compress is True and b.delete_threshold == 5   # профиль перекрыл defaults
+    assert b.compress is True and b.delete_threshold == 5  # профиль перекрыл defaults
     assert b.preserve_perms is True and b.chmod == "D755,F644"
 
 

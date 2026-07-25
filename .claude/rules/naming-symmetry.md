@@ -2,6 +2,7 @@
 paths:
   - "src/fs_tools/**/*.py"
   - "tests/**/*.py"
+  - "tools/**/*.py"
 ---
 
 # Именование переменных и симметрия режимов
@@ -29,12 +30,12 @@ paths:
 файле-артефакте, env-префиксе веб-хука и имени инстанса/переменной в исходниках.
 Это не «симметрия длин», а одинаковая роль в четырёх режимах.
 
-| Режим      | Файл-артефакт      | Env-префикс (`shared/notify.py`) | Инстанс/переменная                                    |
-|------------|--------------------|----------------------------------|-------------------------------------------------------|
-| normalizer | `.fs-normalizer`   | — (без веб-хука)                 | `normalizer` (`FsNormalizer`)                         |
-| checker    | `.fs-checker`      | `FSCHECKER`                      | `checker` (`FsChecker`)                               |
-| syncher    | `.fs-syncher.toml` | `FSSYNCHER`                      | — (только `cli.py`; `syncher` не заводит `Fs*`-класс) |
-| schemer    | `.fs-schemer.toml` | `FSSCHEMER`                      | `schemer` (`FsSchemer`)                               |
+| Режим | Файл-артефакт | Env-префикс (`shared/notify.py`) | Инстанс/переменная |
+|---|---|---|---|
+| normalizer | `.fs-normalizer` | — (без веб-хука) | `normalizer` (`FsNormalizer`) |
+| checker | `.fs-checker` | `FSCHECKER` | `checker` (`FsChecker`) |
+| syncher | `.fs-syncher.toml` | `FSSYNCHER` | — (только `cli.py`; `syncher` не заводит `Fs*`-класс) |
+| schemer | `.fs-schemer.toml` | `FSSCHEMER` | `schemer` (`FsSchemer`) |
 
 - Все четыре файла-артефакта — скрытые (ведущая точка): нормализатор и checker
   читают их из корня проверяемого каталога, syncher и schemer — аналогично

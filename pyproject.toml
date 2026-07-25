@@ -39,6 +39,8 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib"
+testpaths = ["tests", "tools/hooks"]
+pythonpath = ["."]  # пакеты tests/tools видны при запуске из любого каталога
 
 [tool.pylint.main]
 py-version = "3.11"

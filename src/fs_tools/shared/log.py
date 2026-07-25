@@ -36,7 +36,7 @@ def append_log(
         body = body + [f"  {line}" for line in lines]
     else:
         body.append(f"  {empty_marker}")
-    block = "\n".join(body) + "\n\n"           # пустая строка отделяет блоки прогонов
+    block = "\n".join(body) + "\n\n"  # пустая строка отделяет блоки прогонов
     log_path = root / FS_LOG
     with log_path.open("a", encoding="utf-8") as log_file:
         log_file.write(block)

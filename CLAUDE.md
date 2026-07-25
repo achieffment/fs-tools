@@ -39,6 +39,11 @@ src/fs_tools/
 Точки входа (`pyproject.toml [project.scripts]`): `fs-normalizer`, `fs-checker`,
 `fs-syncher`, `fs-schemer`, `fs-tools` (диспетчер `<normalize|check|sync|scheme>`).
 
+Рядом с дистрибутивом — служебный каталог `tools/`: [`hooks/`](tools/hooks/README.md)
+(форматтеры и барьеры, которые вызывает Claude Code) и `hooklib/` (их общая
+обвязка, ею же пользуются тесты проекта). В wheel/sdist не входит, но участвует
+в прогонах `pytest`, `pylint` и `mypy`.
+
 ## Правила проекта
 
 Детальные политики — в `.claude/rules/`:
@@ -46,7 +51,7 @@ src/fs_tools/
 - [`.claude/rules/agents-format.md`](.claude/rules/agents-format.md) — канонический скелет `CLAUDE.md` и формат файла-правила;
 - [`.claude/rules/audit-governor.md`](.claude/rules/audit-governor.md) — единый контракт аудита правок и всего проекта; практический запуск — skill [`audit-governor`](.claude/skills/audit-governor/SKILL.md);
 - [`.claude/rules/collaboration-boundaries.md`](.claude/rules/collaboration-boundaries.md) — границы работы агента и стиль коммуникации с пользователем;
-- [`.claude/rules/comments-style.md`](.claude/rules/comments-style.md) — стиль комментариев в коде и выравнивание inline-комментариев в документации;
+- [`.claude/rules/comments-style.md`](.claude/rules/comments-style.md) — стиль комментариев в коде;
 - [`.claude/rules/config-format.md`](.claude/rules/config-format.md) — формат и валидация `.fs-syncher.toml` (`syncher`);
 - [`.claude/rules/cross-platform-safety.md`](.claude/rules/cross-platform-safety.md) — кроссплатформенность и безопасность файловых операций (Windows/WSL/macOS/Linux);
 - [`.claude/rules/date-rule.md`](.claude/rules/date-rule.md) — осознанные допущения `DateRule` (`normalizer`);
@@ -54,7 +59,7 @@ src/fs_tools/
 - [`.claude/rules/docs-consistency-matrix.md`](.claude/rules/docs-consistency-matrix.md) — детальная матрица изменений; распределение по пакетам `src/fs_tools/`; точки входа и коды возврата;
 - [`.claude/rules/examples.md`](.claude/rules/examples.md) — формирование примеров-фикстур по режимам;
 - [`.claude/rules/external-references.md`](.claude/rules/external-references.md) — запрет ссылок на внешние проекты-источники переиспользования (self-containment);
-- [`.claude/rules/imports.md`](.claude/rules/imports.md) — порядок импортов (PEP 8 / isort);
+- [`.claude/rules/imports.md`](.claude/rules/imports.md) — ленивые импорты и ре-экспорт; порядок расставляет `ruff`;
 - [`.claude/rules/lazy-import-order.md`](.claude/rules/lazy-import-order.md) — порядок последовательных блоков `importlib.import_module`;
 - [`.claude/rules/naming-symmetry.md`](.claude/rules/naming-symmetry.md) — канон читаемости имён и симметрия режимов;
 - [`.claude/rules/offload-safety.md`](.claude/rules/offload-safety.md) — безопасность offload, профиль `[[backup]]` (`syncher`);
@@ -63,7 +68,7 @@ src/fs_tools/
 - [`.claude/rules/rsync-mapping.md`](.claude/rules/rsync-mapping.md) — трансляция include/exclude в фильтры rsync (`syncher`);
 - [`.claude/rules/rule-matching.md`](.claude/rules/rule-matching.md) — семантика `.fs-checker`, разворачивание и негативы (`checker`);
 - [`.claude/rules/scheme-format.md`](.claude/rules/scheme-format.md) — формат `.fs-schemer.toml` и модель движка `schemer`;
-- [`.claude/rules/testing.md`](.claude/rules/testing.md) — тесты режимов, обязательные проверки, демо-инварианты.
+- [`.claude/rules/testing.md`](.claude/rules/testing.md) — тесты режимов и барьеры хуков, обязательные проверки, демо-инварианты.
 
 Список — в алфавитном порядке файлов, синхронно с составом каталога
 `.claude/rules/`. Перед правками в соответствующей области — прочитать
@@ -87,7 +92,7 @@ src/fs_tools/
 6. **Register** — новое правило normalizer регистрируется в `build_normalizer()`
    и ре-экспортируется в `rules/__init__.py`/`normalizer/__init__.py` (аналогичная
    точка регистрации — для расширений других режимов);
-7. **Test** — полный цикл: `pytest`, `pylint --persistent=n --recursive=y src tests/*`, `ruff check .`,
+7. **Test** — полный цикл: `pytest`, `pylint --persistent=n --recursive=y src tools tests/*`, `ruff check .`,
    `mypy --strict -p fs_tools`;
 8. **Sync docs** — по матрице [`docs-consistency-matrix.md`](.claude/rules/docs-consistency-matrix.md):
    правила `.claude/rules/` → `CLAUDE.md` → `README.md`.
@@ -95,12 +100,12 @@ src/fs_tools/
 ## Команды
 
 ```bash
-pip install -e ".[normalizer,checker,syncher,schemer,dev]"             # editable + все extra + инструменты
-.venv/bin/python -m pytest -q                                          # тесты (--import-mode=importlib задан в pyproject)
-.venv/bin/python -m pylint --persistent=n --recursive=y src tests/*    # Pylint: полный рекурсивный охват src + всех tests/*
-.venv/bin/python -m ruff check .                                       # линтер (исправление: ruff check --fix .)
+pip install -e ".[normalizer,checker,syncher,schemer,dev]"                   # editable + все extra + инструменты
+.venv/bin/python -m pytest -q                                                # тесты (--import-mode=importlib задан в pyproject)
+.venv/bin/python -m pylint --persistent=n --recursive=y src tools tests/*    # Pylint: рекурсивный охват src, tools и всех tests/*
+.venv/bin/python -m ruff check .                                             # линтер (исправление: ruff check --fix .)
 .venv/bin/python -m mypy --strict -p fs_tools
-.venv/bin/python -m build                                              # sdist + wheel
+.venv/bin/python -m build                                                    # sdist + wheel
 ```
 
 В PowerShell `&&` не поддерживается — команды по одной.
@@ -108,11 +113,10 @@ pip install -e ".[normalizer,checker,syncher,schemer,dev]"             # editabl
 ## Ключевые принципы
 
 - **Ленивые импорты — намеренные**: `unidecode`/`requests`/`python-dotenv` и runner
-  режимов в диспетчере загружаются лениво (через `importlib` в обработчике/функции),
-  чтобы режим работал без чужого extra. Не поднимай тяжёлые зависимости в шапку модуля.
-- **Ресурсы и `.env` — не от `__file__`**: `pick_folder.ps1` грузится через
-  `importlib.resources.files("fs_tools.shared")`; путь к `.env` (`shared.env`) — через
-  `FS_TOOLS_HOME`/CWD. Иначе не найдётся в установленном wheel.
+  режимов в диспетчере загружаются лениво, чтобы режим работал без чужого extra —
+  не поднимай их в шапку модуля ([`imports.md`](.claude/rules/imports.md)).
+- **Ресурсы и `.env` — не от `__file__`**: иначе не найдутся в установленном wheel
+  ([`cross-platform-safety.md`](.claude/rules/cross-platform-safety.md)).
 - **Безопасность ФС**: инварианты переименования и журнала — см.
   [`cross-platform-safety.md`](.claude/rules/cross-platform-safety.md).
 - **Нормализация (`normalizer`)**: `--dry-run` строит план без переименований;
@@ -123,12 +127,10 @@ pip install -e ".[normalizer,checker,syncher,schemer,dev]"             # editabl
 - **Формат `.fs-log.log`**: заголовок каждого блока включает дату, строки
   `Инструмент: normalizer|checker|syncher|schemer`, `Режим: production|dry-run`,
   `Результат:` и далее список строк в исходном порядке событий.
-- **Стиль runner-парсера**: если у режима есть свои флаги, используй
-  `_build_parser()` (как в `syncher` и `normalizer`) и не выноси одноразовый
-  `path_help` в отдельную константу.
-- **Нейминг диспетчера**: в `fs_tools/cli.py` для normalizer-блока держи
-  симметричную тройку `normalizer_cli_args` / `add_normalizer_argument` /
-  `normalizer_argv_from_namespace`.
+- **Стиль runner-парсера и нейминг диспетчера**: свои флаги режима собираются в
+  `_build_parser()`, CLI-обёртки режимов держат симметричные тройки имён —
+  шаблоны в [`docs-consistency-matrix.md`](.claude/rules/docs-consistency-matrix.md)
+  и [`naming-symmetry.md`](.claude/rules/naming-symmetry.md).
 - **Веб-хук**: окружение процесса важнее `.env`; URL обязан быть `https://`. Ключи:
   `FSCHECKER_*` (проверка), `FSSYNCHER_*` (синхронизация), `FSSCHEMER_*` (проверка схемы).
 - **Синхронизация (`syncher`)**: однонаправленность ПК → сервер, коды возврата `0/1/2/3`
@@ -136,17 +138,12 @@ pip install -e ".[normalizer,checker,syncher,schemer,dev]"             # editabl
   никогда не передаются, см. [`cross-platform-safety.md`](.claude/rules/cross-platform-safety.md)
   и [`offload-safety.md`](.claude/rules/offload-safety.md).
 - **Проверка схемы (`schemer`)**: read-only, коды возврата `0/1/2` (без
-  «предупреждения» — статус только `ok`/`error`). Ожидание строки контент-правила —
-  плоские параметры `prefix` + база + `suffix`: база — литеральный `text`
-  (`mode = text`, дефолт) **или** имя папки (`mode = folder`); сравнение —
-  `type = equals`/`contains`. Подробности —
+  «предупреждения» — статус только `ok`/`error`); модель групп и контент-правил —
   [`scheme-format.md`](.claude/rules/scheme-format.md).
 - **Путь к конфигу (`-c/--config`)**: во всех режимах флаг задаёт файл конфигурации с
-  произвольным именем (несколько конфигов в одной папке); корень запуска = его каталог,
-  позиционный каталог не нужен (при совместном указании `--config` важнее). Логика — в
-  общем `shared/cli.py` (`resolve_run_target`); активный конфиг исключается из обработки
-  режимом (нормализатор его не переименовывает, `syncher` не передаёт, `schemer` не
-  считает `loose_file`) — как скрытый конфиг по имени по умолчанию.
+  произвольным именем; корень запуска = его каталог, активный конфиг режимом не
+  обрабатывается. Логика — общий `shared/cli.py` (`resolve_run_target`), детали —
+  [`config-format.md`](.claude/rules/config-format.md).
 - **Консистентность**: изменение поведения синхронизирует код, тесты, примеры и
   документацию. Детали и осознанные допущения — в правилах проекта (`.claude/rules/`).
 - **Именование**: канон читаемых описательных имён (`snake_case`, без обрезки и без
@@ -154,42 +151,27 @@ pip install -e ".[normalizer,checker,syncher,schemer,dev]"             # editabl
   `.claude/rules/naming-symmetry.md`, включая допустимые идиомы и контракты
   stdlib/протоколов.
 - **Запрет `AugAssign/Add`**: инкрементальное сложение не используем; вместо него
-  пишем явную форму `name = name + value`. Контроль закреплён тестом
-  `tests/shared/test_no_augassign.py`.
-- **Pylint-проверка без кэша**: основной прогон всегда через
-  `.venv/bin/python -m pylint --persistent=n --recursive=y src tests/*`.
-  Этот запуск обязателен: он покрывает `tests/*` полностью при условии, что
-  тестовые подпапки оформлены как пакеты с `__init__.py`. Если IDE показывает
-  ошибку, а общий прогон чистый, обязателен
-  точечный запуск по файлу
+  пишем явную форму `name = name + value` (барьер —
+  `tools/hooks/test_no_augassign.py`).
+- **Расхождение pylint с IDE**: если IDE показывает ошибку, а общий прогон чистый,
+  обязателен точечный запуск по файлу
   `.venv/bin/python -m pylint --persistent=n tests/path/to/file.py`; только после
   этого фиксируем статус «ошибок нет».
 
 ## Тесты
 
-Раскладка зеркалит пакет — файл `test_<module>.py` на модуль (`test_name.py`,
-`test_safety.py`, `test_engine.py`, `test_ignore.py`, `test_log.py`, `test_report.py`
-+ `rules/`, `test_cli_args.py`, `test_runner.py` у нормализатора; `test_engine.py`,
-`test_rule.py`, `test_notify.py`, `test_examples.py`, `test_runner.py` у checker;
-`test_config.py`, `test_cli_args.py`, `test_ignore.py`, `test_rsync.py`,
-`test_offload.py`, `test_report.py`, `test_runner.py`, `test_notify.py`,
-`test_log.py`, `test_examples.py` у syncher; `test_config.py`, `test_engine.py`,
-`test_report.py`, `test_log.py`, `test_notify.py`, `test_runner.py`,
-`test_examples.py` у schemer).
-Каталоги тестов обязательны как пакеты: `tests/`, `tests/shared/`,
-`tests/normalizer/`, `tests/normalizer/rules/`, `tests/checker/`, `tests/syncher/`,
-`tests/schemer/` должны содержать `__init__.py`; новые тестовые подпапки создаются
-только с ним.
-Фикстуры: `make_tree` (общая) — `tests/conftest.py`; `name_normalizer` —
-`tests/normalizer/conftest.py`; `write_rule` — `tests/checker/conftest.py`;
-`make_tree(base, paths)` + `write_config` — `tests/syncher/conftest.py` (переопределяют
-общий `make_tree` под деревья источника/приёмника); `write_scheme_toml` —
-`tests/schemer/conftest.py`. Интеграционные тесты `syncher`
-помечены skip при отсутствии `rsync`. Идемпотентность нормализатора проверяй на копии
-`examples/normalizer/` (исходник под git не трогаем); демо-инвариант `syncher` —
-`examples/syncher/` `--dry-run`; демо-инвариант `schemer` — `examples/schemer/`
-(конфиг с `apply_root = "Warehouse"` перенаправляет обход в
-`examples/schemer/Warehouse/`).
+Раскладка `tests/` зеркалит пакет: файл `test_<module>.py` на модуль, подпапка
+на режим, общие фикстуры — в `conftest.py` своего уровня. Полный состав файлов,
+фикстур, обязательных видов проверки и демо-инвариантов `examples/` — в
+[`testing.md`](.claude/rules/testing.md).
+
+Пакет [`tools/hooks/`](tools/hooks/README.md) — форматтеры и барьеры вне
+предметной области проекта (таблицы Markdown, inline-комментарии, автоправки
+`ruff`, целостность md-ссылок, структура `CLAUDE.md`/правил, запрет `AugAssign`);
+их вызывает Claude Code через `.claude/settings.json`. Форматирование правится
+хуком автоматически, вручную его держать не нужно; тесты подключены к `pytest`
+через `testpaths` в `pyproject.toml`. Инварианты самого репозитория (раскладка
+тестов, порядок lazy-import) остаются в `tests/shared/`.
 
 ## Ограничения
 
@@ -209,17 +191,15 @@ scope, не трогать сторонние пакеты, не перефор�
 
 ## Аудит изменений и проекта
 
-- Для аудитов использовать project skill `audit-governor` с режимами `audit changed` и
-  `audit full`.
-- Единый контракт аудита закреплён в skill `audit-governor`
-  (`.claude/skills/audit-governor/`); его требования обязательны при любом
-  запросе аудита.
+- Любой запрос аудита выполняется через project skill `audit-governor`
+  (`.claude/skills/audit-governor/`) в режиме `audit changed` или `audit full` —
+  там единый контракт охвата, критериев и команд.
 - В режиме `audit changed` проверять весь набор правок: staged/unstaged/untracked, все
   коммиты ветки от base (`main`/`master`) и итоговый diff; не ограничиваться последним
   коммитом.
 - После правок по результатам аудита повторять полный цикл проверок до green:
   `.venv/bin/python -m pytest -q`,
-  `.venv/bin/python -m pylint --persistent=n --recursive=y src tests/*`,
+  `.venv/bin/python -m pylint --persistent=n --recursive=y src tools tests/*`,
   `.venv/bin/python -m ruff check .`,
   `.venv/bin/python -m mypy --strict -p fs_tools`.
 - Аудит обязателен по всем пластам: код, тесты, examples, docs, комментарии, rules и

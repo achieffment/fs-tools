@@ -149,7 +149,7 @@ def test_dry_run_no_transfer_no_log(tmp_path: Path, make_tree: Callable[..., Pat
     target.mkdir()
     (source / ".fs-syncher.toml").write_text(_sync_config(source, target), encoding="utf-8")
     assert main([str(source), "--dry-run"]) == 0
-    assert not (target / "a.txt").exists()          # dry-run ничего не передаёт
+    assert not (target / "a.txt").exists()  # dry-run ничего не передаёт
     text = (source / ".fs-log.log").read_text(encoding="utf-8")
     assert "Инструмент: syncher" in text
     assert "Режим: dry-run" in text
@@ -167,15 +167,15 @@ def test_delete_guard_blocks_returns_3(tmp_path: Path, make_tree: Callable[..., 
     (source / ".fs-syncher.toml").write_text(
         _sync_config(source, target, delete="true", delete_threshold="2"), encoding="utf-8"
     )
-    assert main([str(source)]) == 0                 # первый прогон — наполнение
+    assert main([str(source)]) == 0  # первый прогон — наполнение
     for i in range(6):
         (source / f"f{i}.txt").unlink()
-    assert main([str(source)]) == 3                 # массовое удаление заблокировано
-    assert len(list(target.iterdir())) == 6         # на сервере всё на месте
+    assert main([str(source)]) == 3  # массовое удаление заблокировано
+    assert len(list(target.iterdir())) == 6  # на сервере всё на месте
     blocked_log = (source / ".fs-log.log").read_text(encoding="utf-8")
-    assert "- f0.txt" not in blocked_log         # preflight-план не логируется как факт
+    assert "- f0.txt" not in blocked_log  # preflight-план не логируется как факт
     assert main([str(source), "--force-delete"]) == 0
-    assert not list(target.iterdir())             # после подтверждения — удалено
+    assert not list(target.iterdir())  # после подтверждения — удалено
 
 
 @requires_rsync
@@ -200,7 +200,7 @@ def test_profile_selection(tmp_path: Path, make_tree: Callable[..., Path]) -> No
     (source / ".fs-syncher.toml").write_text(text, encoding="utf-8")
     assert main([str(source), "--profile", "one"]) == 0
     assert (d1 / "a.txt").exists()
-    assert not (d2 / "a.txt").exists()           # второй профиль не запускался
+    assert not (d2 / "a.txt").exists()  # второй профиль не запускался
 
 
 @requires_rsync

@@ -1,1 +1,29 @@
-{}
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 -m tools.hooks.apply_ruff_fixes --hook",
+            "timeout": 45,
+            "statusMessage": "Автоправки ruff"
+          },
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 -m tools.hooks.format_markdown_tables --hook",
+            "timeout": 15,
+            "statusMessage": "Форматирование markdown-таблиц"
+          },
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 -m tools.hooks.format_inline_comments --hook",
+            "timeout": 15,
+            "statusMessage": "Выравнивание inline-комментариев"
+          }
+        ]
+      }
+    ]
+  }
+}

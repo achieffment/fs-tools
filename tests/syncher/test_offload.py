@@ -46,8 +46,8 @@ def test_apply_after_push_delete(tmp_path: Path) -> None:
     offload, errors = apply_after_push(profile, ["sub/a.txt"])
     assert offload == ["sub/a.txt"] and not errors
     assert not (tmp_path / "sub" / "a.txt").exists()
-    assert not (tmp_path / "sub").exists()       # опустевший каталог удалён
-    assert tmp_path.exists()                     # сам корень не трогаем
+    assert not (tmp_path / "sub").exists()  # опустевший каталог удалён
+    assert tmp_path.exists()  # сам корень не трогаем
 
 
 def test_apply_after_push_delete_keeps_included_dir(
@@ -68,7 +68,7 @@ def test_apply_after_push_delete_keeps_included_dir(
     )
     offload, errors = apply_after_push(profile, ["scope/anchor/nested/a.txt"])
     assert offload == ["scope/anchor/nested/a.txt"] and not errors
-    assert (tmp_path / "scope" / "anchor").exists()        # якорный каталог сохранён
+    assert (tmp_path / "scope" / "anchor").exists()  # якорный каталог сохранён
     assert not (tmp_path / "scope" / "anchor" / "nested").exists()  # вложенный удалён
 
 
@@ -90,7 +90,7 @@ def test_apply_after_push_delete_keeps_nested_anchor(
     )
     offload, errors = apply_after_push(profile, ["scope/anchor/nested/a.txt"])
     assert offload == ["scope/anchor/nested/a.txt"] and not errors
-    assert (tmp_path / "scope" / "anchor" / "nested").exists()      # вложенный якорь сохранён
+    assert (tmp_path / "scope" / "anchor" / "nested").exists()  # вложенный якорь сохранён
 
 
 def test_apply_after_push_delete_drops_nested_same_anchor(
@@ -112,7 +112,7 @@ def test_apply_after_push_delete_drops_nested_same_anchor(
     )
     offload, errors = apply_after_push(profile, ["scope/Back/Back/a.txt"])
     assert offload == ["scope/Back/Back/a.txt"] and not errors
-    assert (tmp_path / "scope" / "Back").exists()            # внешний якорь сохранён
+    assert (tmp_path / "scope" / "Back").exists()  # внешний якорь сохранён
     assert not (tmp_path / "scope" / "Back" / "Back").exists()  # вложенный одноимённый удалён
 
 
@@ -142,7 +142,7 @@ def test_run_offload_dry_run_keeps_files(monkeypatch: pytest.MonkeyPatch, tmp_pa
     result = run_offload(profile, dry_run=True)
     assert result.sent == ["a.txt"]
     assert not result.offload
-    assert (tmp_path / "a.txt").exists()         # dry-run ничего не удаляет
+    assert (tmp_path / "a.txt").exists()  # dry-run ничего не удаляет
 
 
 def test_run_offload_failed_push_no_delete(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -160,7 +160,7 @@ def test_run_offload_failed_push_no_delete(monkeypatch: pytest.MonkeyPatch, tmp_
     profile = _backup(tmp_path, after_push="delete")
     result = run_offload(profile, dry_run=False)
     assert result.returncode == 2
-    assert (tmp_path / "a.txt").exists()         # сбой передачи — не удаляем
+    assert (tmp_path / "a.txt").exists()  # сбой передачи — не удаляем
 
 
 def test_run_offload_verify_partial(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -183,7 +183,7 @@ def test_run_offload_verify_partial(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     result = run_offload(profile, dry_run=False)
     assert result.offload == ["ok.txt"]
     assert not (tmp_path / "ok.txt").exists()
-    assert (tmp_path / "bad.txt").exists()       # непереданное остаётся
+    assert (tmp_path / "bad.txt").exists()  # непереданное остаётся
 
 
 # --- Реальный rsync ---
@@ -203,7 +203,7 @@ def test_real_offload_delete_after_verified(tmp_path: Path) -> None:
     assert result.ok
     assert sorted(result.offload) == ["f0.txt", "f1.txt", "f2.txt"]
     for i in range(3):
-        assert (target / f"f{i}.txt").exists()      # на сервере есть
+        assert (target / f"f{i}.txt").exists()  # на сервере есть
         assert not (source / f"f{i}.txt").exists()  # локально удалены
 
 
@@ -228,9 +228,9 @@ def test_real_offload_excluded_file_not_deleted(tmp_path: Path) -> None:
     result = run_offload(profile, dry_run=False)
     assert result.ok
     assert result.offload == ["keep.txt"]
-    assert not (source / "keep.txt").exists()       # переданное удалено
-    assert (source / "scratch.tmp").exists()        # исключённое осталось локально
-    assert not (target / "scratch.tmp").exists()    # и на сервер не ушло
+    assert not (source / "keep.txt").exists()  # переданное удалено
+    assert (source / "scratch.tmp").exists()  # исключённое осталось локально
+    assert not (target / "scratch.tmp").exists()  # и на сервер не ушло
 
 
 @requires_rsync
@@ -254,8 +254,8 @@ def test_real_offload_keeps_matched_include_dirs(tmp_path: Path) -> None:
     result = run_offload(profile, dry_run=False)
     assert result.ok
     assert result.offload == ["scope/anchor/nested/dump.sql"]
-    assert anchor.exists()                         # якорный каталог сохранён
-    assert not nested.exists()                     # вложенный каталог удалён
+    assert anchor.exists()  # якорный каталог сохранён
+    assert not nested.exists()  # вложенный каталог удалён
     assert (target / "scope" / "anchor" / "nested" / "dump.sql").exists()
 
 
@@ -281,7 +281,7 @@ def test_real_offload_keeps_explicit_nested_anchor(tmp_path: Path) -> None:
     assert result.ok
     assert result.offload == ["scope/anchor/nested/dump.sql"]
     assert anchor.exists()
-    assert nested.exists()                         # вложенный якорь явно сохранён
+    assert nested.exists()  # вложенный якорь явно сохранён
     assert (target / "scope" / "anchor" / "nested" / "dump.sql").exists()
 
 
@@ -305,6 +305,6 @@ def test_real_offload_drops_nested_same_anchor(tmp_path: Path) -> None:
     result = run_offload(profile, dry_run=False)
     assert result.ok
     assert result.offload == ["scope/Back/Back/dump.sql"]
-    assert (source / "scope" / "Back").exists()         # внешний якорь сохранён
+    assert (source / "scope" / "Back").exists()  # внешний якорь сохранён
     assert not (source / "scope" / "Back" / "Back").exists()  # вложенный одноимённый удалён
     assert (target / "scope" / "Back" / "Back" / "dump.sql").exists()

@@ -19,7 +19,7 @@ def test_append_log_creates_file_with_timestamp_and_indent(tmp_path: Path) -> No
     assert "Инструмент: unknown" in text
     assert "Режим: production" in text
     assert "Результат:" in text
-    assert "  первая" in text       # строки тела пишутся с отступом
+    assert "  первая" in text  # строки тела пишутся с отступом
     assert "  вторая" in text
 
 

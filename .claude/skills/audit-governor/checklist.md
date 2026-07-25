@@ -43,9 +43,11 @@
 ### Режим `audit full`
 
 - Проверить все ключевые модули в `src/fs_tools/`.
-- Проверить все тесты в `tests/`.
+- Проверить все тесты в `tests/` и служебный пакет `tools/` (форматтеры хуков,
+  их барьеры, общая обвязка `hooklib`).
 - Проверить документацию и examples.
-- Проверить правила (`CLAUDE.md` + `.claude/rules/*.md`) и агентные инструкции.
+- Проверить правила (`CLAUDE.md` + `.claude/rules/*.md`), конфигурацию агента
+  (`.claude/settings.json`) и агентные инструкции.
 
 ## Обязательные проверки качества
 
@@ -55,19 +57,15 @@
   читаемость.
 - Консистентность кода, тестов, examples, docs, rules.
 - Кроссплатформенность и безопасность.
-- Комментарии: минимум, актуальность, выравнивание по
+- Комментарии: минимум, актуальность, стиль по
   `.claude/rules/comments-style.md`.
-- Проверить автоконтроль выравнивания inline-комментариев:
-  `tests/shared/test_markdown_comments.py` (командные fenced-блоки Markdown) и
-  `tests/shared/test_toml_comments.py` (файлы `*.toml`) проходят в составе
-  `pytest`; оба считают по локальным подблокам (между пустыми строками), но с
-  разными профилями опорной колонки — точные параметры в
-  `.claude/rules/comments-style.md`.
-- Проверить, что `tests/shared/test_rules_consistency.py` проходит в составе
-  `pytest`: список правил в `CLAUDE.md` перечисляет весь состав каталога
-  `.claude/rules/` в едином алфавитном порядке — это регрессионный барьер
-  именно от того типа расхождений, которые ранее находились только вручную на
-  разных прогонах аудита.
+- Проверить, что барьеры `tools/hooks/test_*.py` проходят в составе `pytest`
+  (подключены через `testpaths`): форма таблиц и колонка inline-комментариев,
+  список правил в `CLAUDE.md` против каталога `.claude/rules/`, скелет правил,
+  целостность md-ссылок, запрет `AugAssign`. Это регрессионные барьеры именно от
+  тех расхождений, которые раньше находились только вручную на разных прогонах
+  аудита. Форматирование вручную не правим и в правилах не описываем — его
+  проставляют хуки, см. `tools/hooks/README.md`.
 - Проверить локальные naming-пары:
   - `source_rel/target_rel` в `normalizer/engine.py`;
   - `normalizer_cli_args/add_normalizer_argument/normalizer_argv_from_namespace` в
@@ -107,7 +105,7 @@
 
 ```bash
 .venv/bin/python -m pytest -q
-.venv/bin/python -m pylint --persistent=n --recursive=y src tests/*
+.venv/bin/python -m pylint --persistent=n --recursive=y src tools tests/*
 .venv/bin/python -m ruff check .
 .venv/bin/python -m mypy --strict -p fs_tools
 ```

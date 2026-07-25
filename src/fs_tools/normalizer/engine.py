@@ -56,11 +56,11 @@ class FsNormalizer:
             kept_folders: list[str] = []
             for name in folder_names:
                 if self._hidden(name):
-                    continue                          # скрытые не обходим
+                    continue  # скрытые не обходим
                 skip = self._skip(base / name, root, is_dir=True)
                 if skip and not probe:
-                    continue                          # обрезаем исключённое поддерево
-                kept_folders.append(name)               # заходим внутрь
+                    continue  # обрезаем исключённое поддерево
+                kept_folders.append(name)  # заходим внутрь
                 if not skip:
                     items.append(base / name)
             folder_names[:] = kept_folders
@@ -68,7 +68,7 @@ class FsNormalizer:
                 if self._hidden(name):
                     continue
                 if config_path is not None and base / name == config_path:
-                    continue                          # активный конфиг из --config не трогаем
+                    continue  # активный конфиг из --config не трогаем
                 if not self._skip(base / name, root, is_dir=False):
                     items.append(base / name)
         # Корневой каталог не добавляется (берём только его содержимое) -> не переименовывается.

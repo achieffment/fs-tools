@@ -121,9 +121,9 @@ def test_config_flag_uses_named_ignore_and_its_dir_as_root(tmp_path, monkeypatch
 
     monkeypatch.setattr("fs_tools.shared.cli.pick_directory", _boom)
     assert main(["--config", str(config_file)]) == 0
-    assert (tmp_path / "Отчёт.txt").exists()            # исключён фильтром — не переименован
+    assert (tmp_path / "Отчёт.txt").exists()  # исключён фильтром — не переименован
     assert (tmp_path / "otchiot.txt").exists() is False
-    assert config_file.exists()                                 # сам конфиг не переименован
+    assert config_file.exists()  # сам конфиг не переименован
     assert not (tmp_path / "moi-filtr.normalizer").exists()
 
 

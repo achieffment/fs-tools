@@ -4,7 +4,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-from tests.shared.ast_scan import iter_project_trees
+from tools.hooklib.ast_scan import iter_project_trees
 
 
 def _is_lazy_assign(node: ast.stmt) -> tuple[str, int] | None:

@@ -187,7 +187,7 @@ def test_missing_line_shorter_than_required(make_tree: Callable[[Iterable[str]],
     }
     assert matches == {
         ("missing_line", "## Правила"),  # group.file rules.md (строка 3 отсутствует)
-        ("bad_header", "# Заметки"),     # default_rule группы (строка 1 не совпала)
+        ("bad_header", "# Заметки"),  # default_rule группы (строка 1 не совпала)
     }
 
 
@@ -262,8 +262,8 @@ def test_check_loose_files_false_suppresses_f15_but_keeps_group_checks(
         '  mode = "folder"\n  level = 1\n  prefix = "# "\n'
     )
     root = make_tree(["Projects/example.com/_Inf/"])
-    _write(root, "Projects/example.com/stray.php", "<?php")   # loose — игнорируется
-    _write(root, "Projects/loose.md", "text")                 # loose — игнорируется
+    _write(root, "Projects/example.com/stray.php", "<?php")  # loose — игнорируется
+    _write(root, "Projects/loose.md", "text")  # loose — игнорируется
     _write(root, "Projects/example.com/_Inf/_main.md", "# example.com\n")  # проходит
     assert not FsSchemer(config).check(root).violations
     # Нарушения внутри группы при этом по-прежнему ловятся: плохой заголовок _main.md.
@@ -709,8 +709,8 @@ def test_default_rule_extensions_and_exclude_combined(
         'exclude_extensions = [".txt"] }\n'
     )
     root = make_tree(["Topic/_Resources/"])
-    _write(root, "Topic/_Resources/note.md", "плохо\n")   # .md, не в exclude -> проверяется
-    _write(root, "Topic/_Resources/skip.txt", "x\n")      # .txt, в exclude -> пропущен
+    _write(root, "Topic/_Resources/note.md", "плохо\n")  # .md, не в exclude -> проверяется
+    _write(root, "Topic/_Resources/skip.txt", "x\n")  # .txt, в exclude -> пропущен
     (root / "Topic/_Resources/asset.bin").write_bytes(b"\xb2\xff\x00")  # не в extensions
     result = FsSchemer(config).check(root)
     assert {violation.path: violation.kind for violation in result.violations} == {

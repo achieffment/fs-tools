@@ -130,7 +130,7 @@ _ACTIVITIES_LINES = (
         ("Activities/Web/Projects/Addl/Archive/example.com/Data", False),
         ("Activities/Web/Projects/Addl/Archive/example.com/Data/sub", False),
         ("Activities/Web/Projects/Self/Data", False),
-        ("Activities/Web/Projects/Data", False),       # ** = ноль сегментов
+        ("Activities/Web/Projects/Data", False),  # ** = ноль сегментов
         # Сайт-каталог рядом с Archive (НЕ под ним): исключён правилом Projects,
         # т.е. exclude не зависит от вложенности в Archive; его Data всё равно возвращён:
         ("Activities/Web/Projects/Addl/another.com", True),
@@ -309,7 +309,7 @@ def test_fs_ignore_anchored_path(tmp_path):
     (tmp_path / "Other" / "notes.txt").write_text("2")
     normalizer = FsNormalizer(build_normalizer(), _ignore("Sub/notes.txt"))
     normalizer.apply(tmp_path)
-    assert (tmp_path / "Sub" / "notes.txt").exists()    # исключён
+    assert (tmp_path / "Sub" / "notes.txt").exists()  # исключён
     # 'Other/notes.txt' не исключён; имя уже нормализовано -> остаётся
     assert (tmp_path / "Other" / "notes.txt").exists()
 
@@ -326,8 +326,8 @@ def test_fs_ignore_case_insensitive(tmp_path):
     (lower / "Файл.txt").write_text("y")
     normalizer = FsNormalizer(build_normalizer(), _ignore("Archive"))
     normalizer.apply(tmp_path)
-    assert (upper / "Файл.txt").exists()              # исключён
-    assert (lower / "Файл.txt").exists()              # тоже исключён (регистр не важен)
+    assert (upper / "Файл.txt").exists()  # исключён
+    assert (lower / "Файл.txt").exists()  # тоже исключён (регистр не важен)
 
 
 def test_fs_ignore_idempotent_across_runs_with_capitalized_parent(tmp_path):
@@ -338,7 +338,7 @@ def test_fs_ignore_idempotent_across_runs_with_capitalized_parent(tmp_path):
     """Проверяет сценарий: fs ignore idempotent across runs with capitalized parent."""
     inner = tmp_path / "box" / "inner"
     inner.mkdir(parents=True)
-    (inner / "Секрет.bak").write_text("x")           # был бы нормализован -> sekret.bak
+    (inner / "Секрет.bak").write_text("x")  # был бы нормализован -> sekret.bak
     (tmp_path / ".fs-normalizer").write_text("/box/inner/*.bak\n")
 
     ignore1 = load_fs_ignore(tmp_path)
@@ -351,7 +351,7 @@ def test_fs_ignore_idempotent_across_runs_with_capitalized_parent(tmp_path):
     ignore2 = load_fs_ignore(tmp_path)
     assert ignore2 is not None
     renamed, _ = FsNormalizer(build_normalizer(), ignore2).apply(tmp_path)
-    assert renamed == 0                              # ничего не меняется
+    assert renamed == 0  # ничего не меняется
     assert (tmp_path / "Box" / "Inner" / "Секрет.bak").exists()
     assert not (tmp_path / "Box" / "Inner" / "sekret.bak").exists()
 
@@ -361,28 +361,28 @@ def test_fs_negation_reincludes_file(tmp_path):
     """Проверяет сценарий: fs negation reincludes file."""
     (tmp_path / "Docs").mkdir()
     (tmp_path / "Docs" / "Черновик.tmp").write_text("x")  # остаётся исключён
-    (tmp_path / "Docs" / "Важное.keep").write_text("y")    # возвращён
+    (tmp_path / "Docs" / "Важное.keep").write_text("y")  # возвращён
     ignore = _ignore("Docs/*", "!Docs/*.keep")
     normalizer = FsNormalizer(build_normalizer(), ignore)
     normalizer.apply(tmp_path)
-    assert (tmp_path / "Docs" / "Черновик.tmp").exists()   # исключён -> не тронут
-    assert (tmp_path / "Docs" / "vazhnoe.keep").exists()   # включён -> нормализован
+    assert (tmp_path / "Docs" / "Черновик.tmp").exists()  # исключён -> не тронут
+    assert (tmp_path / "Docs" / "vazhnoe.keep").exists()  # включён -> нормализован
 
 
 def test_fs_hidden_not_reincluded_by_negation(tmp_path):
     # Скрытые (имя на '.') отсекаются `_hidden` ДО фильтра и внутрь не заходим,
     # поэтому правило-'!' их не возвращает (даже при включённом probe через overrides).
     """Проверяет сценарий: fs hidden not reincluded by negation."""
-    (tmp_path / ".keep").write_text("x")            # скрытый файл
+    (tmp_path / ".keep").write_text("x")  # скрытый файл
     hidden = tmp_path / ".cfg"
     hidden.mkdir()
-    (hidden / "Отчёт 2020").write_text("y")          # внутрь скрытой папки не заходим
-    ignore = _ignore("Archive", "!*.keep", "!.cfg/**")    # '!' -> has_overrides() == True
+    (hidden / "Отчёт 2020").write_text("y")  # внутрь скрытой папки не заходим
+    ignore = _ignore("Archive", "!*.keep", "!.cfg/**")  # '!' -> has_overrides() == True
     assert ignore.has_overrides() is True
     normalizer = FsNormalizer(build_normalizer(), ignore)
     renamed, skipped = normalizer.apply(tmp_path)
-    assert (tmp_path / ".keep").exists()             # скрытый файл не тронут
-    assert (hidden / "Отчёт 2020").exists()          # содержимое скрытой папки не тронуто
+    assert (tmp_path / ".keep").exists()  # скрытый файл не тронут
+    assert (hidden / "Отчёт 2020").exists()  # содержимое скрытой папки не тронуто
     assert renamed == 0
     assert skipped == 0
 
@@ -397,7 +397,7 @@ def test_fs_negation_probe_descends_ignored_dir(tmp_path):
     assert ignore.has_overrides() is True
     normalizer = FsNormalizer(build_normalizer(), ignore)
     normalizer.apply(tmp_path)
-    assert (data / "Papka").is_dir()       # возвращённый потомок нормализован
+    assert (data / "Papka").is_dir()  # возвращённый потомок нормализован
     assert (tmp_path / "Archive").is_dir()  # промежуточный Archive не тронут
 
 
@@ -414,8 +414,8 @@ def test_fs_activities_projects_data_reincluded(tmp_path):
     data = base / "Data"
     back.mkdir(parents=True)
     data.mkdir(parents=True)
-    (back / "Старый бэкап").write_text("x")        # под Projects, не Data -> исключён
-    (data / "Выгрузка 2021").write_text("y")        # внутри Data -> возвращён
+    (back / "Старый бэкап").write_text("x")  # под Projects, не Data -> исключён
+    (data / "Выгрузка 2021").write_text("y")  # внутри Data -> возвращён
     # Сайт-каталог рядом с Archive (прямо в проекте, НЕ под Archive): exclude от
     # правила Projects не зависит от вложенности в Archive. Его Back исключён,
     # а Data возвращена так же, как у example.com.
@@ -424,12 +424,12 @@ def test_fs_activities_projects_data_reincluded(tmp_path):
     sibling_data = sibling / "Data"
     sibling_back.mkdir(parents=True)
     sibling_data.mkdir(parents=True)
-    (sibling_back / "Прошлый отчёт").write_text("z")   # под Projects, не Data -> исключён
-    (sibling_data / "Выгрузка 2022").write_text("w")    # внутри Data -> возвращён
+    (sibling_back / "Прошлый отчёт").write_text("z")  # под Projects, не Data -> исключён
+    (sibling_data / "Выгрузка 2022").write_text("w")  # внутри Data -> возвращён
     # Сайт прямо в Addl вообще без Data: всё содержимое остаётся нетронутым.
     nodata = addl / "example.com"
     nodata.mkdir(parents=True)
-    (nodata / "Резервная копия").write_text("r")   # под Projects, не Data -> исключён
+    (nodata / "Резервная копия").write_text("r")  # под Projects, не Data -> исключён
     (tmp_path / ".fs-normalizer").write_text(
         "Archive\n/Activities/*/Projects\n!/Activities/*/Projects/**/Data\n"
     )
@@ -444,10 +444,10 @@ def test_fs_activities_projects_data_reincluded(tmp_path):
     # Соседний Back и промежуточные исключённые каталоги не тронуты:
     assert (back / "Старый бэкап").exists()
     assert back.is_dir()
-    assert base.is_dir()                             # example.com не переименован
+    assert base.is_dir()  # example.com не переименован
     # Сайт-каталог рядом с Archive и его Back тоже не тронуты:
     assert (sibling_back / "Прошлый отчёт").exists()
-    assert sibling.is_dir()                              # another.com не переименован
+    assert sibling.is_dir()  # another.com не переименован
     assert sibling_back.is_dir()
     # Сайт без Data полностью не тронут:
     assert (nodata / "Резервная копия").exists()
@@ -502,15 +502,15 @@ def test_fs_ignore_read_from_normalized_dir(tmp_path):
     (tmp_path / ".fs-normalizer").write_text("/Sub\n")
     (tmp_path / "Sub").mkdir()
     (tmp_path / "Other").mkdir()
-    (tmp_path / "Sub" / "Отчёт 2020").write_text("x")    # исключён якорем /Sub
+    (tmp_path / "Sub" / "Отчёт 2020").write_text("x")  # исключён якорем /Sub
     (tmp_path / "Other" / "Отчёт 2020").write_text("y")  # сосед нормализуется
     ignore = load_fs_ignore(tmp_path)
     assert ignore is not None
     normalizer = FsNormalizer(build_normalizer(), ignore)
     renamed, skipped = normalizer.apply(tmp_path)
-    assert (tmp_path / "Sub" / "Отчёт 2020").exists()            # исключён
+    assert (tmp_path / "Sub" / "Отчёт 2020").exists()  # исключён
     assert (tmp_path / "Other" / "otchiot_2020-00-00").exists()  # нормализован
-    assert (tmp_path / ".fs-normalizer").is_file()                   # сам файл уцелел
+    assert (tmp_path / ".fs-normalizer").is_file()  # сам файл уцелел
     # Посчитан только переименованный сосед: .fs-normalizer не попал в счётчики.
     assert renamed == 1
     assert skipped == 0

@@ -34,7 +34,7 @@ def test_build_command_basics(tmp_path: Path) -> None:
     assert cmd[0] == "rsync"
     assert "-a" in cmd and "--itemize-changes" in cmd and "--stats" in cmd
     assert "--delete" in cmd
-    assert cmd[-2].endswith("/")               # источник с завершающим /
+    assert cmd[-2].endswith("/")  # источник с завершающим /
     assert cmd[-1] == "/srv/dst/"
 
 
@@ -75,7 +75,7 @@ def test_build_command_ssh_opts_only_for_ssh(tmp_path: Path) -> None:
 
     source = _profile(tmp_path, ssh_opts=["-p", "2222"])
     cmd2 = build_command(source, dry_run=False, delete=False)
-    assert "-e" not in cmd2                     # локальная цель — ssh не нужен
+    assert "-e" not in cmd2  # локальная цель — ssh не нужен
 
 
 def test_build_command_windows_source_with_ssh_dest() -> None:
@@ -115,7 +115,7 @@ def test_parse_itemized_sent_and_deleted() -> None:
         "*deleting   gone/\n"
     )
     sent, deleted = parse_itemized(out)
-    assert sent == ["a.txt", "b.txt"]           # каталог newdir и unchanged пропущены
+    assert sent == ["a.txt", "b.txt"]  # каталог newdir и unchanged пропущены
     assert deleted == ["old.txt", "gone"]
 
 
@@ -143,7 +143,7 @@ def test_parse_listing_files_and_dirs() -> None:
     assert items == [
         ("a.txt", False),
         ("sub", True),
-        ("sub/two words.txt", False),       # пробелы в имени сохранены, "." пропущена
+        ("sub/two words.txt", False),  # пробелы в имени сохранены, "." пропущена
     ]
 
 
@@ -152,8 +152,8 @@ def test_delete_plan_thresholds() -> None:
     plan = DeletePlan(to_delete=["a", "b", "c"], remote_total=4)
     assert plan.count == 3
     assert plan.percent() == pytest.approx(75.0)
-    assert plan.blocked(threshold=100, threshold_pct=25) is True    # по доле
-    assert plan.blocked(threshold=2, threshold_pct=100) is True     # по количеству
+    assert plan.blocked(threshold=100, threshold_pct=25) is True  # по доле
+    assert plan.blocked(threshold=2, threshold_pct=100) is True  # по количеству
     assert plan.blocked(threshold=100, threshold_pct=100) is False
 
 
@@ -189,7 +189,7 @@ def test_delete_preflight_uses_mock(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setattr(rsync_mod.subprocess, "run", fake_run)
     plan = delete_preflight(_profile(tmp_path))
     assert plan.to_delete == ["x", "y"]
-    assert plan.remote_total == 2               # корневая "." не считается
+    assert plan.remote_total == 2  # корневая "." не считается
     assert any("--delete" in c for c in calls)
     assert any("--list-only" in c for c in calls)
 
@@ -214,7 +214,7 @@ def test_real_sync_transfers_and_idempotent(tmp_path: Path) -> None:
     assert (target / "a.txt").is_file()
 
     again = rsync_mod.run_rsync(build_command(profile, dry_run=False, delete=True))
-    assert not again.sent and not again.deleted    # идемпотентность
+    assert not again.sent and not again.deleted  # идемпотентность
 
 
 @requires_rsync
@@ -260,7 +260,7 @@ def test_real_source_files_respects_filters(tmp_path: Path) -> None:
     (source / "a.txt").write_text("a", encoding="utf-8")
     (source / "sub" / "b.bin").write_text("b", encoding="utf-8")
     (source / "skip.tmp").write_text("t", encoding="utf-8")
-    (source / ".fs-syncher.toml").write_text("x", encoding="utf-8")   # артефакт исключается
+    (source / ".fs-syncher.toml").write_text("x", encoding="utf-8")  # артефакт исключается
     profile = _profile(source, target_path=str(tmp_path / "dst"), exclude=["*.tmp"])
     assert source_files(profile) == ["a.txt", "sub/b.bin"]
 

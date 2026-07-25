@@ -38,19 +38,19 @@ def send_webhook(
     if config is None:
         return False
     url, token = config
-    if not url.startswith("https://"):              # без TLS токен не отправляем
+    if not url.startswith("https://"):  # без TLS токен не отправляем
         logger.debug("веб-хук пропущен: URL не https")
         return False
     try:
         requests = importlib.import_module("requests")
-    except ImportError:                             # requests — опциональная зависимость
+    except ImportError:  # requests — опциональная зависимость
         logger.debug("requests не установлен — веб-хук пропущен")
         return False
     request_exception = requests.RequestException
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     try:
         requests.post(url, json={"text": text}, headers=headers, timeout=timeout)
-    except request_exception as exc:                      # fire-and-forget: не влияет на прогон
+    except request_exception as exc:  # fire-and-forget: не влияет на прогон
         logger.debug("веб-хук не доставлен: %s", exc)
         return False
     return True

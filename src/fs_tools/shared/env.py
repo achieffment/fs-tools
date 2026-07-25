@@ -36,7 +36,7 @@ def harden_permissions(path: Path) -> None:
         mode = path.stat().st_mode & 0o777
         if mode != 0o600:
             path.chmod(0o600)
-    except OSError as exc:                          # права — best-effort, не роняем прогон
+    except OSError as exc:  # права — best-effort, не роняем прогон
         _log.debug("не удалось выставить права .env: %s", exc)
 
 
@@ -48,7 +48,7 @@ def _load_env_impl() -> None:
     harden_permissions(path)
     try:
         load_dotenv = importlib.import_module("dotenv").load_dotenv
-    except ImportError:                             # без extra checker/syncher .env игнорируется
+    except ImportError:  # без extra checker/syncher .env игнорируется
         _log.debug("python-dotenv не установлен — .env не читается")
         return
     load_dotenv(path, override=False)

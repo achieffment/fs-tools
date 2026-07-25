@@ -172,7 +172,7 @@ def test_pick_directory_windows_selects_wsl_folder(monkeypatch, _force_windows):
     # Из-под нативной Windows выбрали папку WSL: UNC-путь возвращается как есть,
     # без конвертации (её делает только ветка WSL).
     """Проверяет сценарий: pick directory windows selects wsl folder."""
-    unc = r"\\wsl.localhost\Ubuntu-24.04_dev\home\achieffment\proj"
+    unc = r"\\wsl.localhost\Ubuntu-24.04_dev\home\user\proj"
     monkeypatch.setattr(
         picker, "_win_folder_dialog", lambda initial=None, _header=None: unc
     )

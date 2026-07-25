@@ -2,6 +2,7 @@
 paths:
   - "src/fs_tools/**"
   - "tests/**"
+  - "tools/**"
   - "examples/**"
 ---
 
@@ -12,24 +13,25 @@ paths:
 
 ## Матрица изменений
 
-| Тип изменения                                                                     | Код / тесты                                                                                                                                                         | Правила и docs                                                                                                                                         |
-|-----------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Новое правило normalizer                                                          | `rules/`, `build_normalizer()`, `rules/__init__.py`/`normalizer/__init__.py` (`__all__`), `tests/normalizer/rules/test_<rule>.py`, `examples/normalizer/<NN-rule>/` | [`examples.md`](examples.md) (нумерация фикстур), README normalizer-секция                                                                             |
-| Изменение состава пакета `shared/`/`normalizer/`/`checker/`/`syncher/`/`schemer/` | соответствующий модуль                                                                                                                                              | этот файл — раздел «Распределение по пакетам»                                                                                                          |
-| Точка входа / код возврата (`runner.main`/`run`)                                  | `*/runner.py`, `*/cli_args.py`                                                                                                                                      | раздел «Точки входа и коды возврата», `tests/*/test_runner.py`                                                                                         |
-| Контракт терминального вывода (`Статус:`/`Сводка:`)                               | `*/report.py`                                                                                                                                                       | раздел «Контракт терминального вывода», `tests/*/test_report.py`, `tests/*/test_runner.py`, `tests/*/test_examples.py`, README, `examples/*/README.md` |
-| Текст/условия отправки веб-хука                                                   | `*/notify.py`, `runner.py`                                                                                                                                          | раздел «Контракт текста веб-хуков», `tests/checker/test_runner.py`, `tests/syncher/test_runner.py`                                                     |
-| Формат записи `.fs-log.log`                                                       | `shared/log.py`, режимные `*/log.py`                                                                                                                                | `tests/shared/test_log.py`, `tests/*/test_log.py`, [`cross-platform-safety.md`](cross-platform-safety.md)                                              |
-| Новый CLI-флаг режима                                                             | `*/cli_args.py`, `_build_parser()` в `runner.py`                                                                                                                    | раздел «Локальный шаблон runner-парсеров»                                                                                                              |
-| Симметрия normalizer/checker (`engine.py`, `Fs*`)                                 | `normalizer/engine.py`, `checker/engine.py`                                                                                                                         | раздел «Распределение по пакетам», [`naming-symmetry.md`](naming-symmetry.md)                                                                          |
-| Фильтр `.fs-normalizer`                                                           | `normalizer/ignore.py`                                                                                                                                              | [`path-matching.md`](path-matching.md), `tests/normalizer/test_ignore.py`                                                                              |
-| Семантика `.fs-checker`                                                           | `checker/rule.py`, `checker/engine.py`                                                                                                                              | [`rule-matching.md`](rule-matching.md)                                                                                                                 |
-| Формат `.fs-syncher.toml`                                                         | `syncher/config.py`                                                                                                                                                 | [`config-format.md`](config-format.md)                                                                                                                 |
-| Трансляция include/exclude → rsync                                                | `syncher/ignore.py`                                                                                                                                                 | [`rsync-mapping.md`](rsync-mapping.md)                                                                                                                 |
-| Логика offload (`[[backup]]`)                                                     | `syncher/offload.py`                                                                                                                                                | [`offload-safety.md`](offload-safety.md)                                                                                                               |
-| Формат `.fs-schemer.toml` / модель групп                                          | `schemer/config.py`                                                                                                                                                 | [`scheme-format.md`](scheme-format.md)                                                                                                                 |
-| Модель движка `schemer` (F1–F15)                                                  | `schemer/engine.py`                                                                                                                                                 | [`scheme-format.md`](scheme-format.md)                                                                                                                 |
-| Новое/удалённое правило                                                           | `tests/shared/test_rules_consistency.py`                                                                                                                            | список правил в `CLAUDE.md` (алфавитный порядок = состав каталога `.claude/rules/`)                                                                    |
+| Тип изменения | Код / тесты | Правила и docs |
+|---|---|---|
+| Новое правило normalizer | `rules/`, `build_normalizer()`, `rules/__init__.py`/`normalizer/__init__.py` (`__all__`), `tests/normalizer/rules/test_<rule>.py`, `examples/normalizer/<NN-rule>/` | [`examples.md`](examples.md) (нумерация фикстур), README normalizer-секция |
+| Изменение состава пакета `shared/`/`normalizer/`/`checker/`/`syncher/`/`schemer/` | соответствующий модуль | этот файл — раздел «Распределение по пакетам» |
+| Точка входа / код возврата (`runner.main`/`run`) | `*/runner.py`, `*/cli_args.py` | раздел «Точки входа и коды возврата», `tests/*/test_runner.py` |
+| Контракт терминального вывода (`Статус:`/`Сводка:`) | `*/report.py` | раздел «Контракт терминального вывода», `tests/*/test_report.py`, `tests/*/test_runner.py`, `tests/*/test_examples.py`, README, `examples/*/README.md` |
+| Текст/условия отправки веб-хука | `*/notify.py`, `runner.py` | раздел «Контракт текста веб-хуков», `tests/checker/test_runner.py`, `tests/syncher/test_runner.py` |
+| Формат записи `.fs-log.log` | `shared/log.py`, режимные `*/log.py` | `tests/shared/test_log.py`, `tests/*/test_log.py`, [`cross-platform-safety.md`](cross-platform-safety.md) |
+| Новый CLI-флаг режима | `*/cli_args.py`, `_build_parser()` в `runner.py` | раздел «Локальный шаблон runner-парсеров» |
+| Симметрия normalizer/checker (`engine.py`, `Fs*`) | `normalizer/engine.py`, `checker/engine.py` | раздел «Распределение по пакетам», [`naming-symmetry.md`](naming-symmetry.md) |
+| Фильтр `.fs-normalizer` | `normalizer/ignore.py` | [`path-matching.md`](path-matching.md), `tests/normalizer/test_ignore.py` |
+| Семантика `.fs-checker` | `checker/rule.py`, `checker/engine.py` | [`rule-matching.md`](rule-matching.md) |
+| Формат `.fs-syncher.toml` | `syncher/config.py` | [`config-format.md`](config-format.md) |
+| Трансляция include/exclude → rsync | `syncher/ignore.py` | [`rsync-mapping.md`](rsync-mapping.md) |
+| Логика offload (`[[backup]]`) | `syncher/offload.py` | [`offload-safety.md`](offload-safety.md) |
+| Формат `.fs-schemer.toml` / модель групп | `schemer/config.py` | [`scheme-format.md`](scheme-format.md) |
+| Модель движка `schemer` (F1–F15) | `schemer/engine.py` | [`scheme-format.md`](scheme-format.md) |
+| Новое/удалённое правило | `tools/hooks/test_claude_config.py` | список правил в `CLAUDE.md` (алфавитный порядок = состав каталога `.claude/rules/`) |
+| Новый форматтер или барьер хуков | `tools/hooks/<модуль>.py` + `tools/hooks/test_<модуль>.py`, команда в `.claude/settings.json` | [`tools/hooks/README.md`](../../tools/hooks/README.md) (таблицы файлов и раздел «Добавление нового скрипта») |
 
 Распределение по пакетам (`src/fs_tools/`):
 
@@ -141,6 +143,11 @@ syncher — через `git restore`/`git clean` (без `reset.*`).
   приватной функции `_build_parser()` по аналогии с `syncher/runner.py`.
 - Для одноразовой подсказки `path_help` в `_build_parser()` не выноси отдельную
   константу без повторного использования.
+
+Служебный пакет `tools/` в дистрибутив не входит и режимов не касается:
+`tools/hooks/` — форматтеры и барьеры, вызываемые Claude Code, `tools/hooklib/` —
+их общая обвязка, которой пользуются и тесты проекта. Состав и правила
+расширения — [`tools/hooks/README.md`](../../tools/hooks/README.md).
 
 Документация: единый `README.md` (четыре секции), `examples/README.md` (+ секции
 режимов). Перед завершением убедись, что ни один пласт не отстал.

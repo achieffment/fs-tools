@@ -1,6 +1,7 @@
 ---
 paths:
   - "tests/**"
+  - "tools/**"
   - "examples/**"
 ---
 
@@ -20,12 +21,13 @@ paths:
 `test_examples.py`. Режим запуска —
 `--import-mode=importlib` (задан в `pyproject.toml`); одноимённые `test_engine.py` /
 `test_ignore.py` / `test_log.py` / `test_runner.py` / `test_notify.py` сосуществуют
-(importlib). Хак вставки корня в `sys.path` не нужен (src-layout + editable).
+(importlib). Сам `fs_tools` доступен по импорту напрямую (src-layout + editable);
+корень репозитория добавляет `pythonpath = ["."]` в `pyproject.toml` — ради пакетов
+`tests` и `tools`, чтобы прогон работал и из подкаталога.
 
-Каталоги тестов обязаны быть пакетами Python: в `tests/`, `tests/shared/`,
-`tests/normalizer/`, `tests/normalizer/rules/`, `tests/checker/`, `tests/syncher/`,
-`tests/schemer/` должен быть `__init__.py`. Новые тестовые подпапки создавай сразу с
-`__init__.py`. Без этого `pylint` может обходить дерево неполно даже при `--recursive=y`.
+Каталоги с тестами обязаны быть пакетами Python: новую подпапку в `tests/` или
+`tools/` создавай сразу с `__init__.py`, иначе `pylint` может обойти дерево
+неполно даже при `--recursive=y`. Барьер — `tests/shared/test_test_packages.py`.
 
 - Корневой `tests/conftest.py` — только по-настоящему общие фикстуры: дерево
   `make_tree` (фабрика из списка путей в `tmp_path`). Мод-специфичные держатся в
@@ -37,6 +39,9 @@ paths:
   `requires_rsync` (skip без бинаря rsync) определяется локально в нуждающихся
   тест-файлах `syncher`.
 - `tests/shared/test_picker.py` — один общий файл: выбор каталога не дублируется.
+- `tests/shared/test_cli.py` — общий разбор аргументов (`shared/cli.py`): парсер,
+  `resolve_config_file`/`resolve_run_target` (приоритет `--config` над позиционным
+  каталогом). Режимные `test_cli_args.py` проверяют только свои флаги.
 - `tests/shared/test_env.py` — доступ к единому `.env`: путь, загрузка в `os.environ`
   (`load_env`), приоритет «процесс > файл» (`override=False`), идемпотентность,
   упрочнение прав. `load_env` мутирует `os.environ`, поэтому autouse-фикстура сбрасывает
@@ -49,10 +54,15 @@ paths:
 - `tests/shared/test_notify.py` — общая логика веб-хука (`shared.notify`): чтение
   конфигурации из env, https-only, lazy `requests`, Bearer-заголовок, гашение
   сетевых ошибок.
-- `tests/shared/test_rules_consistency.py` — автоматически проверяет, что
-  список правил в `CLAUDE.md` перечисляет весь состав каталога
-  `.claude/rules/` в едином алфавитном порядке (по имени файла). Это
-  постоянный regression-барьер вместо ручной сверки на каждом аудите.
+- `tests/shared/test_test_packages.py` — каталоги с тестами (`tests/`, `tools/`)
+  оформлены как пакеты;
+  `tests/shared/test_lazy_import_order.py` — порядок блоков `importlib.import_module`
+  (обход AST — общий `tools.hooklib.ast_scan`). Это инварианты именно этого
+  репозитория, поэтому живут здесь, а не в хуках.
+- `tools/hooks/test_*.py` — барьеры вне предметной области проекта: структура
+  `CLAUDE.md` и правил, целостность md-ссылок, запрет `AugAssign`, форма таблиц и
+  комментариев. Подключены к `pytest` через `testpaths`; описание —
+  [`tools/hooks/README.md`](../../tools/hooks/README.md).
 
 Обязательные виды проверки:
 
@@ -86,13 +96,13 @@ paths:
 Проверка (инструменты в `.venv`; в PowerShell `&&` не поддерживается):
 
     .venv/bin/python -m pytest -q
-    .venv/bin/python -m pylint --persistent=n --recursive=y src tests/*
+    .venv/bin/python -m pylint --persistent=n --recursive=y src tools tests/*
     .venv/bin/python -m ruff check .
     .venv/bin/python -m mypy --strict -p fs_tools
 
 `pylint` запускаем без кэша (`--persistent=n`) и с рекурсивным discovery
-(`--recursive=y`) всегда. Общий прогон выполняем по шаблону `src tests/*`, чтобы
-проверялись все режимы тестов; все тестовые каталоги при этом должны быть пакетами
+(`--recursive=y`) всегда. Общий прогон выполняем по шаблону `src tools tests/*`, чтобы
+проверялись служебный пакет и все режимы тестов; все тестовые каталоги при этом должны быть пакетами
 с `__init__.py`.
 При любом расхождении между диагностикой IDE и общим прогоном обязателен
 точечный запуск по проблемному файлу:

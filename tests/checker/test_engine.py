@@ -59,8 +59,8 @@ def test_double_star_zero_and_many_levels(make_tree: Callable[[Iterable[str]], P
     """Проверяет сценарий: double star zero and many levels."""
     root = make_tree(
         [
-            "P/_Archive/proj/Back/",          # ** = 0 уровней (P/_Archive)
-            "P/Addl/_Archive/proj2/",         # ** = 1 уровень (P/Addl/_Archive), Back отсутствует
+            "P/_Archive/proj/Back/",  # ** = 0 уровней (P/_Archive)
+            "P/Addl/_Archive/proj2/",  # ** = 1 уровень (P/Addl/_Archive), Back отсутствует
         ]
     )
     missing = _check(root, "/P/**/_Archive/*/Back\n")
@@ -171,7 +171,7 @@ def test_archive_pruned_on_leaf_but_literal_checked(
     """Проверяет сценарий: archive pruned on leaf but literal checked."""
     root = make_tree(
         [
-            "Activities/Web/Projects/Addl/crm.example.com/Back/",   # обычный проект, Back есть
+            "Activities/Web/Projects/Addl/crm.example.com/Back/",  # обычный проект, Back есть
             "Activities/Web/Projects/Addl/_Archive/aero.example/",  # архивный проект без Back
         ]
     )
@@ -331,7 +331,7 @@ def test_canonical_oracle_archive_excluded(
     P = "Activities/Web/Projects/"
     root = make_tree(
         [
-            "Activities/3D/Projects/",        # есть Projects, нет Resources -> нарушение
+            "Activities/3D/Projects/",  # есть Projects, нет Resources -> нарушение
             "Activities/Web/Resources/",
             f"{P}Addl/crm.example.com/Back/",
             f"{P}Addl/crm.example.com/Data/",
@@ -339,13 +339,13 @@ def test_canonical_oracle_archive_excluded(
             f"{P}Addl/safegrid.example/Data/",
             f"{P}Addl/shop.example.com/Back/",
             f"{P}Addl/shop.example.com/Data/",
-            f"{P}Addl/_Archive/aero.example/Back/",   # нет Data -> нарушение
+            f"{P}Addl/_Archive/aero.example/Back/",  # нет Data -> нарушение
             f"{P}Addl/_Archive/analytics.example.net/Back/",
             f"{P}Addl/_Archive/analytics.example.net/Data/",
             f"{P}Addl/_Archive/andromeda.example/Back/",
             f"{P}Addl/_Archive/andromeda.example/Data/",
-            f"{P}Self/",                       # категория без проектов -> нет якорей
-            f"{P}Work/Contoso/",                # организация без проектов -> нет якорей
+            f"{P}Self/",  # категория без проектов -> нет якорей
+            f"{P}Work/Contoso/",  # организация без проектов -> нет якорей
             # нет ни Back, ни Data -> 2 нарушения
             f"{P}Work/Fabrikam/_Archive/acoustic.example/",
             f"{P}Work/Fabrikam/_Archive/partners.example/Back/",
