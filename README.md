@@ -141,14 +141,18 @@ python -m fs_tools normalize    # эквивалент fs-tools normalize
 
 Флаг `-c/--config PATH` (во всех режимах) указывает файл конфигурации с
 **произвольным именем** — так в одной папке можно держать несколько конфигов под
-разными именами. Корнем запуска становится каталог этого файла, поэтому
-позиционный каталог не нужен (а если задан вместе с `--config` — игнорируется):
+разными именами. Корнем запуска по умолчанию становится каталог этого файла, поэтому
+позиционный каталог не нужен (а если задан вместе с `--config` — игнорируется).
+У нормализатора есть дополнительный флаг `--apply-root PATH`: он оставляет конфиг
+в `--config`, но нормализует указанный каталог и применяет паттерны относительно
+него; `.fs-log.log` при этом пишется рядом с конфигом. Без флага поведение прежнее.
 
 ```bash
-fs-schemer --config /home/kb/prod.fs-schemer.toml      # корень = /home/kb, конфиг = prod.fs-schemer.toml
-fs-checker -c /home/kb/ci.fs-checker                   # корень = /home/kb, правила = ci.fs-checker
-fs-syncher -c /home/kb/nightly.fs-syncher.toml         # корень = /home/kb, профили = nightly.fs-syncher.toml
-fs-tools scheme -c /home/kb/staging.fs-schemer.toml    # то же через диспетчер
+fs-schemer --config /home/kb/prod.fs-schemer.toml                           # корень = /home/kb, конфиг = prod.fs-schemer.toml
+fs-checker -c /home/kb/ci.fs-checker                                        # корень = /home/kb, правила = ci.fs-checker
+fs-syncher -c /home/kb/nightly.fs-syncher.toml                              # корень = /home/kb, профили = nightly.fs-syncher.toml
+fs-tools scheme -c /home/kb/staging.fs-schemer.toml                         # то же через диспетчер
+fs-normalizer -c /home/cfg/gdrive.fs-normalizer --apply-root /home/drive    # конфиг отдельно от корня
 ```
 
 Активный файл конфига (даже с видимым именем) не обрабатывается самим режимом:

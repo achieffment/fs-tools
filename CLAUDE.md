@@ -142,8 +142,11 @@ pip install -e ".[normalizer,checker,syncher,schemer,dev]"                   # e
   [`scheme-format.md`](.claude/rules/scheme-format.md).
 - **Путь к конфигу (`-c/--config`)**: во всех режимах флаг задаёт файл конфигурации с
   произвольным именем; корень запуска = его каталог, активный конфиг режимом не
-  обрабатывается. Логика — общий `shared/cli.py` (`resolve_run_target`), детали —
-  [`config-format.md`](.claude/rules/config-format.md).
+  обрабатывается. У normalizer дополнительный `--apply-root PATH` позволяет
+  оставить конфиг в `--config`, но нормализовать указанный каталог (паттерны
+  применяются к нему, `.fs-log.log` остаётся рядом с конфигом). Логика — общий
+  `shared/cli.py` (`resolve_run_target`) и
+  `normalizer/runner.py`, детали — [`config-format.md`](.claude/rules/config-format.md).
 - **Консистентность**: изменение поведения синхронизирует код, тесты, примеры и
   документацию. Детали и осознанные допущения — в правилах проекта (`.claude/rules/`).
 - **Именование**: канон читаемых описательных имён (`snake_case`, без обрезки и без

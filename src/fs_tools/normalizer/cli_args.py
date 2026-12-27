@@ -17,11 +17,21 @@ def add_normalizer_argument(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="Показать план нормализации без переименования объектов.",
     )
+    parser.add_argument(
+        "--apply-root",
+        metavar="PATH",
+        help=(
+            "Корень нормализации при использовании -c/--config: конфиг читается из --config, "
+            "а обрабатывается указанный каталог."
+        ),
+    )
 
 
 def normalizer_argv_from_namespace(args: argparse.Namespace) -> list[str]:
     """Восстановить argv режима нормализации из флагов диспетчера."""
     argv = base_argv(args)
+    if args.apply_root:
+        argv = argv + ["--apply-root", args.apply_root]
     if args.dry_run:
         argv.append("--dry-run")
     return argv

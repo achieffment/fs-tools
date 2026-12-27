@@ -37,3 +37,17 @@ def test_normalizer_argv_with_config() -> None:
         "/tmp/my.fs-normalizer",
         "--dry-run",
     ]
+
+
+def test_normalizer_argv_with_apply_root() -> None:
+    """--apply-root пробрасывается диспетчером в argv режима нормализации."""
+    args = _parser().parse_args(
+        ["-c", "/tmp/my.fs-normalizer", "--apply-root", "/tmp/GDrive", "--dry-run"]
+    )
+    assert normalizer_argv_from_namespace(args) == [
+        "--config",
+        "/tmp/my.fs-normalizer",
+        "--apply-root",
+        "/tmp/GDrive",
+        "--dry-run",
+    ]

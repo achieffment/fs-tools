@@ -12,7 +12,7 @@ import importlib
 import sys
 from pathlib import Path
 
-from ..shared.cli import dispatch_run, make_parser
+from ..shared.cli import dispatch_run, make_parser, resolve_config_file, resolve_root
 from .cli_args import add_normalizer_argument
 
 _DESCRIPTION = (
@@ -66,7 +66,8 @@ def run(root: Path, *, dry_run: bool = False, config_path: Path | None = None) -
     # Журнал — вторичный артефакт: план/переименования уже вычислены, поэтому сбой
     # записи не роняем трейсбеком, а лишь предупреждаем. На код возврата это не влияет.
     try:
-        log_path = write_fs_log(root, normalizer.actions, tool="normalizer", mode=mode)
+        log_root = config_path.parent if config_path is not None else root
+        log_path = write_fs_log(log_root, normalizer.actions, tool="normalizer", mode=mode)
         print(f"Журнал: {log_path}")
     except OSError as exc:
         sys.stderr.write(f"Не удалось записать журнал .fs-log.log: {exc}\n")
@@ -79,6 +80,16 @@ def main(argv: list[str] | None = None) -> int:
     2 — часть os.rename упала с OSError.
     """
     args = _build_parser().parse_args(argv)
+    if args.apply_root:
+        root = resolve_root(args.apply_root)
+        if root is None:
+            return 1
+        config_path = None
+        if args.config:
+            config_path = resolve_config_file(args.config)
+            if config_path is None:
+                return 1
+        return run(root, dry_run=args.dry_run, config_path=config_path)
 
     def _run(root: Path, *, config_path: Path | None) -> int:
         return run(root, dry_run=args.dry_run, config_path=config_path)

@@ -127,6 +127,55 @@ def test_config_flag_uses_named_ignore_and_its_dir_as_root(tmp_path, monkeypatch
     assert not (tmp_path / "moi-filtr.normalizer").exists()
 
 
+def test_config_with_apply_root_uses_external_config_and_target(tmp_path, capsys):
+    """--apply-root отделяет конфиг от нормализуемого корня; активный конфиг не тронут."""
+    target = tmp_path / "GDrive"
+    target.mkdir()
+    (target / "Отчёт.txt").write_text("x")
+    (target / "Keep.txt").write_text("y")
+    archive = target / "_Arch"
+    archive.mkdir()
+    (archive / "Отчёт.txt").write_text("z")
+    config_dir = tmp_path / "cfg"
+    config_dir.mkdir()
+    config_file = config_dir / ".fs-nrm-gdrive"
+    config_file.write_text("_Arch\nKeep.txt\n", encoding="utf-8")
+
+    assert main(["-c", str(config_file), "--apply-root", str(target)]) == 0
+    assert (target / "otchiot.txt").exists()
+    assert not (target / "Отчёт.txt").exists()
+    assert (target / "Keep.txt").exists()
+    assert (archive / "Отчёт.txt").exists()
+    assert config_file.exists()
+    assert "Каталог: " + str(target.resolve()) in capsys.readouterr().out
+
+
+def test_config_with_apply_root_dry_run_writes_config_log(tmp_path, capsys):
+    """--dry-run с --apply-root пишет журнал рядом с конфигом, а не в целевой корень."""
+    target = tmp_path / "GDrive"
+    target.mkdir()
+    (target / "Отчёт.txt").write_text("x")
+    config_dir = tmp_path / "cfg"
+    config_dir.mkdir()
+    config_file = config_dir / "external.normalizer"
+    config_file.write_text("_Arch\n", encoding="utf-8")
+
+    assert main(["-c", str(config_file), "--apply-root", str(target), "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "Режим: dry-run" in out
+    assert (target / "Отчёт.txt").exists()
+    assert not (target / "otchiot.txt").exists()
+    assert not (target / ".fs-log.log").exists()
+    log = (config_dir / ".fs-log.log").read_text(encoding="utf-8")
+    assert "Отчёт.txt -> otchiot.txt" in log
+
+
+def test_apply_root_missing_returns_one(tmp_path, capsys):
+    """Несуществующий --apply-root -> код 1."""
+    assert main(["--apply-root", str(tmp_path / "nope")]) == 1
+    assert "каталог не найден" in capsys.readouterr().err
+
+
 def test_main_dry_run_returns_zero_without_changes(tmp_path, monkeypatch, capsys):
     """Проверяет сценарий: main dry run returns zero without changes."""
     (tmp_path / "Отчёт.txt").write_text("x")
